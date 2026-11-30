@@ -1,0 +1,9 @@
+# Backend
+backend/*.db
+backend/.env
+backend/__pycache__/
+backend/venv/
+
+# Geral
+.DS_Store
+Thumbs.db
