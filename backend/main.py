@@ -1,11 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
-from routers import auth, people, notifications, routines, messages
+from routers import auth, people, notifications, routines, agenda, cardapio, calendar, messages
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="CrecheNow API")
+app = FastAPI(title="CrecheNow API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -19,8 +19,11 @@ app.include_router(auth.router)
 app.include_router(people.router)
 app.include_router(notifications.router)
 app.include_router(routines.router)
+app.include_router(agenda.router)
+app.include_router(cardapio.router)
+app.include_router(calendar.router)
 app.include_router(messages.router)
 
 @app.get("/")
-def root():
+def read_root():
     return {"message": "CrecheNow API está rodando"}
