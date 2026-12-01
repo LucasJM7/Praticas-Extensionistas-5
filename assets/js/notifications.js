@@ -945,9 +945,36 @@ const CrecheNowNotifications = (() => {
     if (act) { e.preventDefault(); act(btn); }
   };
 
+  const addDocsButton = (s) => {
+    if (s.role !== 'secretary' || s.isJunior) return;
+    const existing = document.getElementById('admin-docs-btn');
+    if (existing) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'admin-docs-btn';
+    btn.className = 'btn btn-sm btn-outline-info m-2';
+    btn.textContent = '📚 Documentação da API';
+    btn.title = 'Acessar Swagger UI para testar endpoints';
+    btn.onclick = () => {
+      const token = JSON.parse(localStorage.getItem('crechenow_session'))?.token;
+      if (!token) {
+        showToast('Token expirado. Faça login novamente.', 'warning');
+        return;
+      }
+      window.open(`https://crechenow-api.onrender.com/docs?token=${token}`, '_blank');
+    };
+
+    const header = document.querySelector('.dashboard-header') || document.querySelector('nav') || document.body;
+    header.appendChild(btn);
+  };
+
   const initRole = async (s) => {
     resetCache();
     currentSession = s;
+
+    // Adiciona botão de docs para secretários plenos
+    addDocsButton(s);
+
     if (s.role === 'parent') {
       const p = await store.getPerson(s.personId);
       const kids = (p?.linkedStudentIds || []).map(id => store.getPerson(id)).filter(Boolean);
