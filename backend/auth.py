@@ -6,6 +6,8 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 import os
 
+from database import get_db
+
 SECRET_KEY = os.getenv("SECRET_KEY", "chave-secreta-padrao-mude-no-render")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 720
@@ -42,5 +44,3 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     
     person = db.query(Person).filter(Person.id == person_id).first()
     return {"login": login, "person": person}
-
-from database import get_db
