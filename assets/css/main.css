@@ -9,6 +9,7 @@ body[data-role="parent"]    { --hud-a: var(--ok);      --hud-b: var(--brand);  -
 body[data-role="teacher"]   { --hud-a: var(--brand-2); --hud-b: var(--brand);  --hud-c: var(--ok);   }
 body[data-role="secretary"] { --hud-a: var(--brand);   --hud-b: var(--ok);     --hud-c: var(--warn); }
 body:not([data-role])       { --hud-a: var(--warn);    --hud-b: var(--brand);  --hud-c: var(--ok);   }
+body[data-role="guest"]     { --hud-a: var(--warn);    --hud-b: var(--brand);  --hud-c: var(--ok);   }
 
 .hud-a { background: var(--hud-a) !important; color: #fff !important; }
 .hud-b { background: var(--hud-b) !important; color: #fff !important; }
