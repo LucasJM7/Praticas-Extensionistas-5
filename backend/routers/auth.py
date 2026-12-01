@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models import Login, Person
+from models import Login, Person, Student, Teacher, Secretary
 from schemas import LoginRequest, LoginResponse
 from auth import verify_password, create_access_token
 
@@ -14,9 +14,26 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
     
     person = db.query(Person).filter(Person.id == login_obj.person_id).first()
+    if not person:
+        raise HTTPException(status_code=404, detail="Pessoa não encontrada")
+    
+    class_ = None
+    if login_obj.role == "student":
+        student = db.query(Student).filter(Student.person_id == person.id).first()
+        if student:
+            class_ = student.class_
+    elif login_obj.role == "teacher":
+        teacher = db.query(Teacher).filter(Teacher.person_id == person.id).first()
+        if teacher:
+            class_ = teacher.class_
+    
     token = create_access_token({"sub": person.id, "role": login_obj.role})
     
     return LoginResponse(
-        token=token, role=login_obj.role, name=person.name,
-        person_id=person.id, class_=person.class_, is_junior=login_obj.is_junior
+        token=token,
+        role=login_obj.role,
+        name=person.name,
+        person_id=person.id,
+        class_=class_,
+        is_junior=login_obj.is_junior
     )
