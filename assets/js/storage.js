@@ -1,115 +1,103 @@
 const CrecheNowStorage = (() => {
   const { utils } = CrecheNowConfig;
-  
-  const getToken = () => {
-    const s = JSON.parse(localStorage.getItem('crechenow_session'));
-    return s?.token || null;
-  };
-  
+
+  const get = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const set = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+  const getToken = () => get('crechenow_session')?.token || null;
+
   const fetchAPI = async (endpoint, options = {}) => {
     const token = getToken();
-    const headers = {
-      'Content-Type': 'application/json',
-      ...(token && { 'Authorization': `Bearer ${token}` })
-    };
-    const res = await fetch(`${CrecheNowConfig.API_BASE}${endpoint}`, { ...options, headers });
-    if (!res.ok) throw new Error(`API error: ${res.status}`);
+    const headers = { 'Content-Type': 'application/json', ...(token && { 'Authorization': `Bearer ${token}` }) };
+    let res;
+    try {
+      res = await fetch(`${CrecheNowConfig.API_BASE}${endpoint}`, { ...options, headers });
+    } catch {
+      throw new Error('Servidor indisponível (o Render pode estar acordando). Tente novamente em instantes.');
+    }
+    if (!res.ok) {
+      let msg = `Erro ${res.status}`;
+      try { const e = await res.json(); if (e.detail) msg = e.detail; } catch {}
+      throw new Error(msg);
+    }
     return res.json();
   };
 
-  const get = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
-  const set = (key, value) => {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  const setSession = async (data) => set('crechenow_session', { ...data, createdAt: Date.now() });
+  const getSession = async () => {
+    const s = get('crechenow_session');
+    if (!s) return null;
+    if ((Date.now() - s.createdAt) / 3600000 > CrecheNowConfig.SESSION_TTL_HOURS) { set('crechenow_session', null); return null; }
+    return s;
   };
 
-  const setSession = async (data) => set('crechenow_session', { ...data, createdAt: Date.now() });
-  const getSession = async () => { 
-    const s = get('crechenow_session'); 
-    if (!s) return null; 
-    if ((Date.now() - s.createdAt) / 3600000 > CrecheNowConfig.SESSION_TTL_HOURS) { 
-      set('crechenow_session', null); 
-      return null; 
-    } 
-    return s; 
+  let _cal = null;
+  const ensureCalendar = async () => { if (!_cal) _cal = await fetchAPI('/calendar/school'); return _cal; };
+  const invalidateCalendar = () => { _cal = null; };
+  const isSchoolDaySync = (iso) => {
+    if (!_cal) return true;
+    const ov = _cal.overrides || {};
+    if (Object.prototype.hasOwnProperty.call(ov, iso)) return !!ov[iso];
+    const wd = utils.parseISO(iso).getDay(); // 0=Dom..6=Sáb (igual ao editor)
+    return (_cal.school_days || [1, 2, 3, 4, 5]).includes(wd);
   };
 
   return {
     get, set, clear: () => localStorage.clear(),
     setSession, getSession,
-    
-    // People
-    getPeople: async () => await fetchAPI('/people/'),
-    getPerson: async (id) => await fetchAPI(`/people/${id}`),
-    addPerson: async (person) => await fetchAPI('/people/', { method: 'POST', body: JSON.stringify(person) }),
-    updatePerson: async (id, patch) => await fetchAPI(`/people/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
-    removePerson: async (id) => await fetchAPI(`/people/${id}`, { method: 'DELETE' }),
-    getStudents: async () => await fetchAPI('/people/students'),
-    getParents: async () => await fetchAPI('/people/parents'),
-    getTeachers: async () => await fetchAPI('/people/teachers'),
-    
-    // Notifications
-    getNotifications: async () => await fetchAPI('/notifications/'),
-    addNotification: async (n) => await fetchAPI('/notifications/', { method: 'POST', body: JSON.stringify(n) }),
-    markAsRead: async (id, personId) => await fetchAPI(`/notifications/${id}/read`, { method: 'POST' }),
-    isRead: (n, personId) => (n.read_by || []).includes(personId),
-    addNoticeResponse: async (r) => await fetchAPI('/notifications/responses/', { method: 'POST', body: JSON.stringify(r) }),
-    getResponsesForNotice: async (id) => await fetchAPI(`/notifications/${id}/responses`),
-    getMyResponse: async (noticeId, personId) => {
-      const responses = await fetchAPI(`/notifications/${noticeId}/responses`);
-      return responses.find(r => r.person_id === personId);
-    },
-    
-    // Routines
-    getRoutines: async () => await fetchAPI('/routines/'),
-    addRoutine: async (r) => await fetchAPI('/routines/', { method: 'POST', body: JSON.stringify(r) }),
-    getRoutinesByStudent: async (id) => await fetchAPI(`/routines/student/${id}`),
+    ensureCalendar, invalidateCalendar, isSchoolDaySync,
+
+    getPeople: () => fetchAPI('/people/'),
+    getPerson: (id) => fetchAPI(`/people/${id}`),
+    addPerson: (person) => fetchAPI('/people/', { method: 'POST', body: JSON.stringify(person) }),
+    updatePerson: (id, patch) => fetchAPI(`/people/${id}`, { method: 'PUT', body: JSON.stringify(patch) }),
+    removePerson: (id) => fetchAPI(`/people/${id}`, { method: 'DELETE' }),
+    getStudents: () => fetchAPI('/people/students'),
+    getParents: () => fetchAPI('/people/parents'),
+    getTeachers: () => fetchAPI('/people/teachers'),
+
+    getNotifications: () => fetchAPI('/notifications/'),
+    addNotification: (n) => fetchAPI('/notifications/', { method: 'POST', body: JSON.stringify(n) }),
+    markAsRead: (id) => fetchAPI(`/notifications/${id}/read`, { method: 'POST' }),
+    isRead: (n, personId) => Array.isArray(n.read_by) ? n.read_by.includes(personId) : false,
+    addNoticeResponse: (r) => fetchAPI('/notifications/responses/', { method: 'POST', body: JSON.stringify(r) }),
+    getResponsesForNotice: (id) => fetchAPI(`/notifications/${id}/responses`),
+
+    getRoutines: () => fetchAPI('/routines/'),
+    addRoutine: (r) => fetchAPI('/routines/', { method: 'POST', body: JSON.stringify(r) }),
+    getRoutinesByStudent: (id) => fetchAPI(`/routines/student/${id}`),
     hasRoutineTodayForStudent: async (id) => {
-      try {
-        await fetchAPI(`/routines/today/${id}`);
-        return true;
-      } catch { return false; }
+      try { await fetchAPI(`/routines/today/${id}`); return true; } catch { return false; }
     },
-    
-    // Agenda
-    getAgenda: async () => await fetchAPI('/agenda/'),
-    getAgendaForWeek: async (cls, week) => {
-      const all = await fetchAPI('/agenda/');
-      return all.filter(a => (!cls || a.class === cls) && week.includes(a.date));
-    },
-    setAgendaWeek: async (cls, week, items) => await fetchAPI(`/agenda/week/${cls}`, { method: 'POST', body: JSON.stringify(items) }),
-    
-    // Cardapio
-    getCardapio: async () => await fetchAPI('/cardapio/'),
-    
-    // Calendar
-    getSchoolCalendar: async () => await fetchAPI('/calendar/school'),
-    setSchoolCalendar: async (cal) => await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify(cal) }),
-    isSchoolDay: async (iso) => {
-      const data = await fetchAPI(`/calendar/is-school-day/${iso}`);
-      return data.is_school_day;
-    },
+
+    getAgenda: () => fetchAPI('/agenda/'),
+    setAgendaWeek: (cls, week, items) => fetchAPI(`/agenda/week/${cls}`, { method: 'POST', body: JSON.stringify(items) }),
+    updateAgenda: (id, item) => fetchAPI(`/agenda/${id}`, { method: 'PUT', body: JSON.stringify(item) }),
+    deleteAgenda: (id) => fetchAPI(`/agenda/${id}`, { method: 'DELETE' }),
+
+    getCardapio: () => fetchAPI('/cardapio/'),
+    upsertCardapio: (item) => fetchAPI('/cardapio/', { method: 'POST', body: JSON.stringify(item) }),
+    deleteCardapio: (id) => fetchAPI(`/cardapio/${id}`, { method: 'DELETE' }),
+
+    getSchoolCalendar: async () => await ensureCalendar(),
+    setSchoolCalendar: async (cal) => { const r = await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify(cal) }); invalidateCalendar(); return r; },
     setSchoolCalendarOverride: async (iso, has) => {
-      const cal = await fetchAPI('/calendar/school');
+      const cal = await ensureCalendar();
       cal.overrides = cal.overrides || {};
       cal.overrides[iso] = has;
-      await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify(cal) });
+      await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify({ overrides: cal.overrides }) });
+      invalidateCalendar();
     },
-    getCalendarAccess: async (role) => {
-      const cal = await fetchAPI('/calendar/school');
-      return role === 'parent' ? cal.access_parent : cal.access_teacher;
-    },
+    getCalendarAccess: async (role) => { const c = await ensureCalendar(); return role === 'parent' ? (c.access_parent || 'year') : (c.access_teacher || 'year'); },
     setCalendarAccess: async (role, level) => {
-      const cal = await fetchAPI('/calendar/school');
-      if (role === 'parent') cal.access_parent = level; else cal.access_teacher = level;
-      await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify(cal) });
+      await fetchAPI('/calendar/school', { method: 'PUT', body: JSON.stringify(role === 'parent' ? { access_parent: level } : { access_teacher: level }) });
+      invalidateCalendar();
     },
-    getEvents: async () => await fetchAPI('/calendar/events'),
-    addEvent: async (ev) => await fetchAPI('/calendar/events', { method: 'POST', body: JSON.stringify(ev) }),
-    removeEvent: async (id) => await fetchAPI(`/calendar/events/${id}`, { method: 'DELETE' }),
-    
-    // Messages
-    getMessages: async () => await fetchAPI('/messages/'),
-    addMessage: async (m) => await fetchAPI('/messages/', { method: 'POST', body: JSON.stringify(m) }),
-    markMessageAsRead: async (id) => await fetchAPI(`/messages/${id}/read`, { method: 'POST' })
+    getEvents: () => fetchAPI('/calendar/events'),
+    addEvent: (ev) => fetchAPI('/calendar/events', { method: 'POST', body: JSON.stringify(ev) }),
+    removeEvent: (id) => fetchAPI(`/calendar/events/${id}`, { method: 'DELETE' }),
+
+    getMessages: () => fetchAPI('/messages/'),
+    addMessage: (m) => fetchAPI('/messages/', { method: 'POST', body: JSON.stringify(m) }),
+    markMessageAsRead: (id) => fetchAPI(`/messages/${id}/read`, { method: 'POST' })
   };
 })();
