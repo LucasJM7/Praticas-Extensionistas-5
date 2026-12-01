@@ -8,7 +8,10 @@ import os
 
 from database import get_db
 
-SECRET_KEY = os.getenv("SECRET_KEY", "chave-secreta-padrao-mude-no-render")
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise ValueError("SECRET_KEY não configurada")
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 720
 
