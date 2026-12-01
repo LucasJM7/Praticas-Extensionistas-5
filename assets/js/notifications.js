@@ -968,46 +968,6 @@ const CrecheNowNotifications = (() => {
     header.appendChild(btn);
   };
 
-  const initRole = async (s) => {
-    resetCache();
-    currentSession = s;
-
-    // Adiciona botão de docs para secretários plenos
-    addDocsButton(s);
-
-    if (s.role === 'parent') {
-      const p = await store.getPerson(s.personId);
-      const kids = (p?.linkedStudentIds || []).map(id => store.getPerson(id)).filter(Boolean);
-      const sel = el('childSelect');
-      const render = async (kidId) => { await renderRoutineForParent(kidId); await renderAgenda(); };
-      if (sel && kids.length) {
-        sel.innerHTML = kids.map(k => `<option value="${k.id}">${esc(k.name)} — Turma ${esc(k.class_)}</option>`).join('');
-        sel.addEventListener('change', () => render(+sel.value));
-        render(+sel.value);
-      } else {
-        const any = (await store.getStudents())[0];
-        if (any) render(any.person_id);
-      }
-      await renderFeed();
-      await renderCardapio();
-      await renderCalendarPreview();
-      await updateInboxBadge();
-    } else if (s.role === 'teacher') {
-      el('teacherClassDisplay').textContent = s.class || '';
-      await renderFeed();
-      await renderTeacherDashboard();
-      await renderAgenda();
-      await renderCardapio();
-      await renderCalendarPreview();
-      await updateInboxBadge();
-    } else {
-      await renderSent();
-      await renderFeed('all', 'staff-carousel-inner-notifs');
-      await renderCalendarPreview();
-      await updateInboxBadge();
-    }
-  };
-
   return {
     init: () => {
       document.addEventListener('click', handleClick);
