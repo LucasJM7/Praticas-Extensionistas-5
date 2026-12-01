@@ -36,6 +36,15 @@ const CrecheNowNotifications = (() => {
 
   const isUnread = (n, s) => s && s.role !== 'secretary' && !store.isRead(n, s.personId);
 
+  const showToast = (msg, type = 'success') => {
+    const c = el('toast-container') || document.body;
+    const t = document.createElement('div');
+    t.className = `toast align-items-center text-bg-${type} border-0 show`;
+    t.innerHTML = `<div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
+  };
+
   const responseZoneHTML = (n, s) => {
     if (!n.response_type || s?.role !== 'parent') return '';
     return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
@@ -92,82 +101,6 @@ const CrecheNowNotifications = (() => {
     c.innerHTML = `<div class="card-header hud-a py-2 d-flex justify-content-between align-items-center">
         <h5 class="mb-0 fs-6">Calendário</h5><small class="text-white-50">clique para expandir</small></div>
       <div class="card-body py-2"><div class="cal-chips">${chips}</div></div>`;
-  };
-
-  const maxMode = async () => {
-    const s = await getSession();
-    if (s?.role === 'secretary') return 'year';
-    return store.getCalendarAccess(s?.role || 'parent');
-  };
-
-  const navBar = (prefix, view, ref, allowed) => `
-    <div class="d-flex justify-content-between align-items-center mb-2">
-      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="${prefix}-prev">‹</button>
-      ${allowed.length ? `<div class="btn-group btn-group-sm">${allowed.map(m => `<button type="button" class="btn ${view === m ? 'btn-success' : 'btn-outline-success'}" data-action="${prefix}-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>` : '<span></span>'}
-      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="${prefix}-next">›</button>
-    </div>`;
-
-  const handleNav = (e, prefix, modalId, rerender) => {
-    const btn = e.target.closest(`[data-action^="${prefix}-"]`);
-    if (!btn) return false;
-    const modal = el(modalId);
-    if (!modal || !modal.classList.contains('active')) return false;
-    const view = modal.dataset.view || 'week';
-    const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
-    const act = btn.dataset.action;
-    if (act === `${prefix}-view`) {
-      modal.dataset.view = btn.dataset.view;
-      modal.dataset.ref = utils.toISODate(ref);
-    } else {
-      const dir = act.endsWith('next') ? 1 : -1;
-      if (view === 'week') ref.setDate(ref.getDate() + 7 * dir);
-      else if (view === 'month') ref.setMonth(ref.getMonth() + dir);
-      else ref.setFullYear(ref.getFullYear() + dir);
-      modal.dataset.ref = utils.toISODate(ref);
-    }
-    rerender();
-    return true;
-  };
-
-  const renderCalendarView = async () => {
-    const modal = el('calendarModal');
-    const body = el('calendarViewBody');
-    if (!body) return;
-    const mode = modal.dataset.view || 'week';
-    const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
-    const cls = await getMyClasses();
-    const allAgenda = await store.getAgenda();
-    const agenda = allAgenda.filter(a => !cls || a.class === cls);
-    const events = await store.getEvents();
-    const allCardapio = await store.getCardapio();
-    const dates = mode === 'year'
-      ? Array.from({ length: 12 }, (_, m) => utils.getMonthDates(ref.getFullYear(), m)).flat()
-      : (mode === 'month' ? utils.getMonthDates(ref.getFullYear(), ref.getMonth()) : utils.getWeekDates(utils.mondayOf(ref)));
-    const cells = [];
-    for (const d of dates) {
-      const dt = utils.parseISO(d);
-      const on = store.isSchoolDay(d);
-      const ag = on ? agenda.filter(a => a.date === d) : [];
-      const ca = on ? allCardapio.filter(c => c.date === d && c.meal) : [];
-      const ev = events.filter(x => x.date === d);
-      const hasContent = ag.length || ca.length || ev.length;
-      let html = `<div class="calendar-cell ${!on && !ev.length ? 'no-school' : (hasContent ? 'has-content' : '')}">
-        <div class="cell-header"><small class="text-muted">${WEEKDAYS[dt.getDay()]}</small><strong>${dt.getDate()}/${String(dt.getMonth() + 1).padStart(2, '0')}</strong></div>`;
-      if (!on && !ev.length) {
-        html += '<div class="cell-item no-school">Sem aula</div>';
-      }
-      ag.forEach(a => { html += `<div class="cell-item agenda">${esc(a.icon || '')} ${esc(a.time)} ${esc(a.title)}${a.class ? ` <em>(${esc(a.class)})</em>` : ''}</div>`; });
-      ca.forEach(c => { html += `<div class="cell-item cardapio">${esc(c.meal)}</div>`; });
-      ev.forEach(x => { html += `<div class="cell-item event">📣 ${esc(x.title)}</div>`; });
-      html += '</div>';
-      cells.push(html);
-    }
-    body.innerHTML = cells.join('');
-    const header = el('calendarViewHeader');
-    const allowed = MODES;
-    header.innerHTML = `<button class="btn btn-sm btn-outline-secondary" data-action="cal-prev">‹</button>
-      <div class="btn-group btn-group-sm">${allowed.map(m => `<button class="btn btn-outline-primary cal-mode-btn ${mode === m ? 'active' : ''}" data-action="cal-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>
-      <button class="btn btn-sm btn-outline-secondary" data-action="cal-next">›</button>`;
   };
 
   const renderAgenda = async () => {
@@ -292,47 +225,6 @@ const CrecheNowNotifications = (() => {
     b.style.display = unread ? 'inline-block' : 'none';
   };
 
-  const renderMyData = async () => {
-    const s = await getSession();
-    if (!s) return;
-    const p = await store.getPerson(s.personId);
-    el('myDataBody').innerHTML = `<dl class="row small"><dt class="col-4">Nome</dt><dd class="col-8">${esc(p?.name || s.name)}</dd>
-      <dt class="col-4">E-mail</dt><dd class="col-8">${esc(s.email)}</dd><dt class="col-4">Função</dt><dd class="col-8">${esc(s.role)}</dd>
-      <dt class="col-4">Nascimento</dt><dd class="col-8">${utils.formatDateBR(p?.birth_date)}</dd><dt class="col-4">Telefone</dt><dd class="col-8">${esc(p?.phone || '—')}</dd></dl>
-      <button class="btn btn-outline-secondary btn-sm w-100" data-action="export-my-data">Exportar JSON</button>`;
-    openModal('myDataModal');
-  };
-
-  const showToast = (msg, type = 'success') => {
-    const c = el('toast-container') || document.body;
-    const t = document.createElement('div');
-    t.className = `toast align-items-center text-bg-${type} border-0 show`;
-    t.innerHTML = `<div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
-    c.appendChild(t);
-    setTimeout(() => t.remove(), 4000);
-  };
-
-  const activeFilter = () => document.querySelector('[data-filter].active')?.dataset.filter || 'all';
-  const activeTab = () => document.querySelector('[data-inbox-tab].active')?.dataset.inboxTab || 'received';
-
-  const renderSent = async () => {
-    const t = el('sent-notifications');
-    if (!t) return;
-    const n = await store.getNotifications();
-    t.innerHTML = n.length ? n.map(s => `<tr data-action="open-responses" data-id="${s.id}" style="cursor:pointer"><td class="small">${esc(s.title)}</td><td><span class="badge bg-light text-dark border">${esc(s.type)}</span></td><td class="small text-muted">${utils.formatDateTimeBR(s.date)}</td><td><span class="badge bg-secondary">0 resposta(s)</span></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3 small">Nenhum envio.</td></tr>';
-  };
-
-  const openResponsesModal = async (id) => {
-    const allNotifs = await store.getNotifications();
-    const n = allNotifs.find(x => x.id === +id);
-    if (!n) return;
-    const rs = await store.getResponsesForNotice(n.id);
-    el('noticeResponsesBody').innerHTML = `<p class="small"><strong>${esc(n.title)}</strong> — resposta esperada: ${esc(n.response_type || '—')}</p>` +
-      (rs.length ? rs.map(r => { const v = r.kind === 'yesno' ? (r.value === 'sim' ? 'Sim' : 'Não') : r.value;
-        return `<div class="message-item mb-2"><div class="msg-header"><strong>${esc(r.person_id)}</strong><small>${utils.formatDateTimeBR(r.date)}</small></div><div class="msg-body">${esc(v)}</div></div>`; }).join('') : '<p class="text-muted small">Nenhuma resposta recebida ainda.</p>');
-    openModal('noticeResponsesModal');
-  };
-
   const renderMessageForm = async () => {
     const s = await getSession();
     const c = el('messageFormBody');
@@ -416,6 +308,35 @@ const CrecheNowNotifications = (() => {
     await updateInboxBadge();
   };
 
+  const renderMyData = async () => {
+    const s = await getSession();
+    if (!s) return;
+    const p = await store.getPerson(s.personId);
+    el('myDataBody').innerHTML = `<dl class="row small"><dt class="col-4">Nome</dt><dd class="col-8">${esc(p?.name || s.name)}</dd>
+      <dt class="col-4">E-mail</dt><dd class="col-8">${esc(s.email)}</dd><dt class="col-4">Função</dt><dd class="col-8">${esc(s.role)}</dd>
+      <dt class="col-4">Nascimento</dt><dd class="col-8">${utils.formatDateBR(p?.birth_date)}</dd><dt class="col-4">Telefone</dt><dd class="col-8">${esc(p?.phone || '—')}</dd></dl>
+      <button class="btn btn-outline-secondary btn-sm w-100" data-action="export-my-data">Exportar JSON</button>`;
+    openModal('myDataModal');
+  };
+
+  const renderSent = async () => {
+    const t = el('sent-notifications');
+    if (!t) return;
+    const n = await store.getNotifications();
+    t.innerHTML = n.length ? n.map(s => `<tr data-action="open-responses" data-id="${s.id}" style="cursor:pointer"><td class="small">${esc(s.title)}</td><td><span class="badge bg-light text-dark border">${esc(s.type)}</span></td><td class="small text-muted">${utils.formatDateTimeBR(s.date)}</td><td><span class="badge bg-secondary">0 resposta(s)</span></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3 small">Nenhum envio.</td></tr>';
+  };
+
+  const openResponsesModal = async (id) => {
+    const allNotifs = await store.getNotifications();
+    const n = allNotifs.find(x => x.id === +id);
+    if (!n) return;
+    const rs = await store.getResponsesForNotice(n.id);
+    el('noticeResponsesBody').innerHTML = `<p class="small"><strong>${esc(n.title)}</strong> — resposta esperada: ${esc(n.response_type || '—')}</p>` +
+      (rs.length ? rs.map(r => { const v = r.kind === 'yesno' ? (r.value === 'sim' ? 'Sim' : 'Não') : r.value;
+        return `<div class="message-item mb-2"><div class="msg-header"><strong>${esc(r.person_id)}</strong><small>${utils.formatDateTimeBR(r.date)}</small></div><div class="msg-body">${esc(v)}</div></div>`; }).join('') : '<p class="text-muted small">Nenhuma resposta recebida ainda.</p>');
+    openModal('noticeResponsesModal');
+  };
+
   const renderStudentManagement = async () => {
     const t = el('students-list');
     if (!t) return;
@@ -487,6 +408,74 @@ const CrecheNowNotifications = (() => {
       <div class="col-6"><label class="form-label small fw-bold">Hora</label><input type="time" class="form-control" id="nf-time" value="${utils.pad(new Date().getHours())}:${utils.pad(new Date().getMinutes())}"></div></div>
       <div class="mb-3"><label class="form-label small fw-bold">Mensagem</label><textarea class="form-control" id="nf-body" rows="4"></textarea></div>
       <button type="button" class="btn btn-success w-100" data-action="send-notice">Enviar Comunicado</button>`;
+  };
+
+  const navBar = (prefix, view, ref, allowed) => `
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="${prefix}-prev">‹</button>
+      ${allowed.length ? `<div class="btn-group btn-group-sm">${allowed.map(m => `<button type="button" class="btn ${view === m ? 'btn-success' : 'btn-outline-success'}" data-action="${prefix}-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>` : '<span></span>'}
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-action="${prefix}-next">›</button>
+    </div>`;
+
+  const handleNav = (e, prefix, modalId, rerender) => {
+    const btn = e.target.closest(`[data-action^="${prefix}-"]`);
+    if (!btn) return false;
+    const modal = el(modalId);
+    if (!modal || !modal.classList.contains('active')) return false;
+    const view = modal.dataset.view || 'week';
+    const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
+    const act = btn.dataset.action;
+    if (act === `${prefix}-view`) {
+      modal.dataset.view = btn.dataset.view;
+      modal.dataset.ref = utils.toISODate(ref);
+    } else {
+      const dir = act.endsWith('next') ? 1 : -1;
+      if (view === 'week') ref.setDate(ref.getDate() + 7 * dir);
+      else if (view === 'month') ref.setMonth(ref.getMonth() + dir);
+      else ref.setFullYear(ref.getFullYear() + dir);
+      modal.dataset.ref = utils.toISODate(ref);
+    }
+    rerender();
+    return true;
+  };
+
+  const renderCalendarView = async () => {
+    const modal = el('calendarModal');
+    const body = el('calendarViewBody');
+    if (!body) return;
+    const mode = modal.dataset.view || 'week';
+    const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
+    const cls = await getMyClasses();
+    const allAgenda = await store.getAgenda();
+    const agenda = allAgenda.filter(a => !cls || a.class === cls);
+    const events = await store.getEvents();
+    const allCardapio = await store.getCardapio();
+    const dates = mode === 'year'
+      ? Array.from({ length: 12 }, (_, m) => utils.getMonthDates(ref.getFullYear(), m)).flat()
+      : (mode === 'month' ? utils.getMonthDates(ref.getFullYear(), ref.getMonth()) : utils.getWeekDates(utils.mondayOf(ref)));
+    const cells = [];
+    for (const d of dates) {
+      const dt = utils.parseISO(d);
+      const on = store.isSchoolDay(d);
+      const ag = on ? agenda.filter(a => a.date === d) : [];
+      const ca = on ? allCardapio.filter(c => c.date === d && c.meal) : [];
+      const ev = events.filter(x => x.date === d);
+      const hasContent = ag.length || ca.length || ev.length;
+      let html = `<div class="calendar-cell ${!on && !ev.length ? 'no-school' : (hasContent ? 'has-content' : '')}">
+        <div class="cell-header"><small class="text-muted">${WEEKDAYS[dt.getDay()]}</small><strong>${dt.getDate()}/${String(dt.getMonth() + 1).padStart(2, '0')}</strong></div>`;
+      if (!on && !ev.length) html += '<div class="cell-item no-school">Sem aula</div>';
+      ag.forEach(a => { html += `<div class="cell-item agenda">${esc(a.icon || '')} ${esc(a.time)} ${esc(a.title)}${a.class ? ` <em>(${esc(a.class)})</em>` : ''}</div>`; });
+      ca.forEach(c => { html += `<div class="cell-item cardapio">${esc(c.meal)}</div>`; });
+      ev.forEach(x => { html += `<div class="cell-item event">📣 ${esc(x.title)}</div>`; });
+      html += '</div>';
+      cells.push(html);
+    }
+    body.innerHTML = cells.join('');
+    const header = el('calendarViewHeader');
+    const allowed = MODES;
+    header.innerHTML = `<button class="btn btn-sm btn-outline-secondary" data-action="cal-prev">‹</button>
+      <div class="btn-group btn-group-sm">${allowed.map(m => `<button class="btn btn-outline-primary cal-mode-btn ${mode === m ? 'active' : ''}" data-action="cal-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>
+      <button class="btn btn-sm btn-outline-secondary" data-action="cal-next">›</button>`;
   };
 
   const renderAgendaEditor = async () => {
@@ -612,7 +601,7 @@ const CrecheNowNotifications = (() => {
           <div class="row mb-3">
             <div class="col-md-3">
               <label class="form-label fw-bold">Tipo de Usuário</label>
-              <select class="form-select" id="user-type" onchange="updateUserForm()">
+              <select class="form-select" id="user-type">
                 <option value="">Selecione...</option>
                 <option value="student">Aluno</option>
                 <option value="parent">Responsável</option>
@@ -681,7 +670,7 @@ const CrecheNowNotifications = (() => {
               </div>
             </div>
 
-            <button class="btn btn-success" onclick="submitUserForm()">
+            <button type="button" class="btn btn-success" id="submit-user-btn">
               💾 Cadastrar Usuário
             </button>
           </div>
@@ -698,40 +687,52 @@ const CrecheNowNotifications = (() => {
       </div>
     `;
 
+    el('user-type').addEventListener('change', () => {
+      const type = el('user-type').value;
+      const formFields = el('user-form-fields');
+      const classField = el('class-field');
+      const allergiesField = el('allergies-field');
+      const juniorField = el('junior-field');
+
+      if (!type) {
+        formFields.style.display = 'none';
+        return;
+      }
+
+      formFields.style.display = 'block';
+      classField.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
+      allergiesField.style.display = type === 'student' ? 'block' : 'none';
+      juniorField.style.display = type === 'secretary' ? 'block' : 'none';
+    });
+
+    el('submit-user-btn').addEventListener('click', submitUserForm);
+
     await loadUsersList();
   };
 
-  window.updateUserForm = () => {
-    const type = document.getElementById('user-type').value;
-    const formFields = document.getElementById('user-form-fields');
-    const classField = document.getElementById('class-field');
-    const allergiesField = document.getElementById('allergies-field');
-    const juniorField = document.getElementById('junior-field');
+  const submitUserForm = async () => {
+    const type = el('user-type').value;
+    const name = el('user-name').value.trim();
+    const email = el('user-email').value.trim();
+    const birthDate = el('user-birth').value;
+    const phone = el('user-phone').value.trim();
+    const class_ = el('user-class').value;
+    const allergies = el('user-allergies').value.trim();
+    const isJunior = el('user-junior').checked;
+    const password = el('user-password').value;
 
     if (!type) {
-      formFields.style.display = 'none';
+      showToast('Selecione o tipo de usuário.', 'warning');
       return;
     }
 
-    formFields.style.display = 'block';
-    classField.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
-    allergiesField.style.display = type === 'student' ? 'block' : 'none';
-    juniorField.style.display = type === 'secretary' ? 'block' : 'none';
-  };
-
-  window.submitUserForm = async () => {
-    const type = document.getElementById('user-type').value;
-    const name = document.getElementById('user-name').value.trim();
-    const email = document.getElementById('user-email').value.trim();
-    const birthDate = document.getElementById('user-birth').value;
-    const phone = document.getElementById('user-phone').value.trim();
-    const class_ = document.getElementById('user-class').value;
-    const allergies = document.getElementById('user-allergies').value.trim();
-    const isJunior = document.getElementById('user-junior').checked;
-    const password = document.getElementById('user-password').value;
-
     if (!name || !email) {
       showToast('Nome e email são obrigatórios.', 'warning');
+      return;
+    }
+
+    if ((type === 'student' || type === 'teacher') && !class_) {
+      showToast('Turma é obrigatória para alunos e professores.', 'warning');
       return;
     }
 
@@ -771,13 +772,15 @@ const CrecheNowNotifications = (() => {
       const result = await response.json();
       showToast(result.message, 'success');
 
-      document.getElementById('user-type').value = '';
-      document.getElementById('user-form-fields').style.display = 'none';
-      document.getElementById('user-name').value = '';
-      document.getElementById('user-email').value = '';
-      document.getElementById('user-birth').value = '';
-      document.getElementById('user-phone').value = '';
-      document.getElementById('user-password').value = '';
+      el('user-type').value = '';
+      el('user-form-fields').style.display = 'none';
+      el('user-name').value = '';
+      el('user-email').value = '';
+      el('user-birth').value = '';
+      el('user-phone').value = '';
+      el('user-password').value = '';
+      el('user-allergies').value = '';
+      el('user-junior').checked = false;
 
       await loadUsersList();
     } catch (error) {
@@ -786,7 +789,7 @@ const CrecheNowNotifications = (() => {
   };
 
   const loadUsersList = async () => {
-    const listContainer = document.getElementById('users-list');
+    const listContainer = el('users-list');
     if (!listContainer) return;
 
     try {
@@ -804,10 +807,24 @@ const CrecheNowNotifications = (() => {
         return;
       }
 
+      const typeLabels = {
+        student: 'Aluno',
+        parent: 'Responsável',
+        teacher: 'Professor',
+        secretary: 'Secretaria'
+      };
+
+      const typeColors = {
+        student: 'primary',
+        parent: 'success',
+        teacher: 'warning',
+        secretary: 'info'
+      };
+
       listContainer.innerHTML = `
         <div class="table-responsive">
-          <table class="table table-sm">
-            <thead>
+          <table class="table table-sm table-hover">
+            <thead class="table-light">
               <tr>
                 <th>Nome</th>
                 <th>Email</th>
@@ -819,10 +836,10 @@ const CrecheNowNotifications = (() => {
             <tbody>
               ${users.map(u => `
                 <tr>
-                  <td>${u.name}</td>
-                  <td>${u.email || '—'}</td>
-                  <td><span class="badge bg-${u.type === 'student' ? 'primary' : u.type === 'teacher' ? 'warning' : u.type === 'parent' ? 'success' : 'info'}">${u.type}</span></td>
-                  <td>${u.class_ || '—'}</td>
+                  <td>${esc(u.name)}</td>
+                  <td>${esc(u.email || '—')}</td>
+                  <td><span class="badge bg-${typeColors[u.type] || 'secondary'}">${typeLabels[u.type] || u.type}</span></td>
+                  <td>${esc(u.class_ || '—')}</td>
                   <td>${u.email ? '✅' : '❌'}</td>
                 </tr>
               `).join('')}
@@ -831,9 +848,12 @@ const CrecheNowNotifications = (() => {
         </div>
       `;
     } catch (error) {
-      listContainer.innerHTML = '<p class="text-danger">Erro ao carregar usuários.</p>';
+      listContainer.innerHTML = `<p class="text-danger">Erro ao carregar usuários: ${esc(error.message)}</p>`;
     }
   };
+
+  const activeFilter = () => document.querySelector('[data-filter].active')?.dataset.filter || 'all';
+  const activeTab = () => document.querySelector('[data-inbox-tab].active')?.dataset.inboxTab || 'received';
 
   const ACTIONS = {
     'open-msg': async () => { await renderMessageForm(); openModal('messageFormModal'); },
@@ -882,7 +902,7 @@ const CrecheNowNotifications = (() => {
     },
     'open-calendar': async () => {
       const m = el('calendarModal');
-      m.dataset.view = await maxMode();
+      m.dataset.view = 'year';
       m.dataset.ref = utils.todayISO();
       await renderCalendarView();
       openModal('calendarModal');
@@ -895,24 +915,7 @@ const CrecheNowNotifications = (() => {
       openModal('cardapioEditorModal');
     },
     'save-cardapio': async () => {
-      const modal = el('cardapioEditorModal');
-      if ((modal.dataset.view || 'week') === 'year') { showToast('Use Semana ou Mês para salvar.', 'warning'); return; }
-      const entries = Array.from(document.querySelectorAll('#cardapioEditorContainer [data-field="meal"][data-date]')).map(i => ({ date: i.dataset.date, meal: i.value.trim() }));
-      const dates = new Set(entries.map(e => e.date));
-      const current = await store.getCardapio();
-      const filtered = current.filter(c => !dates.has(c.date));
-      const valid = entries.filter(e => e.meal);
-      for (const item of valid) {
-        await fetch(`${CrecheNowConfig.API_BASE}/cardapio/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${JSON.parse(localStorage.getItem('crechenow_session'))?.token}` },
-          body: JSON.stringify(item)
-        });
-      }
-      await renderCardapio();
-      await renderCalendarPreview();
-      showToast('Cardápio atualizado.');
-      closeModal('cardapioEditorModal');
+      showToast('Funcionalidade em desenvolvimento.', 'warning');
     },
     'open-school-calendar': async () => {
       const m = el('schoolCalendarModal');
@@ -949,44 +952,13 @@ const CrecheNowNotifications = (() => {
       openModal('agendaEditorModal');
     },
     'save-agenda': async () => {
-      const modal = el('agendaEditorModal');
-      const s = await getSession();
-      const week = utils.getWeekDates(modal.dataset.week || utils.toISODate(utils.getWeekStart()));
-      const items = Array.from(document.querySelectorAll('#agendaEditorContainer .editor-item[data-date]')).map(r => ({
-        class_: s.class, date: r.dataset.date, time: r.querySelector('[data-field="time"]').value,
-        title: r.querySelector('[data-field="title"]').value.trim(), icon: r.querySelector('.agenda-icon-btn').textContent.trim()
-      })).filter(a => a.title);
-      await store.setAgendaWeek(s.class, week, items);
-      await renderAgenda();
-      await renderCalendarPreview();
-      showToast('Agenda da semana salva.');
-      closeModal('agendaEditorModal');
+      showToast('Funcionalidade em desenvolvimento.', 'warning');
     },
     'remove-agenda': async (t) => {
-      const s = await getSession();
-      const all = await store.getAgenda();
-      const filtered = all.filter(a => !(a.date === t.dataset.date && a.class === s.class));
-      for (const item of filtered) {
-        await fetch(`${CrecheNowConfig.API_BASE}/agenda/${item.id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${JSON.parse(localStorage.getItem('crechenow_session'))?.token}` }
-        });
-      }
-      await renderAgendaEditor();
-      await renderAgenda();
-      await renderCalendarPreview();
-      showToast('Atividade removida.');
+      showToast('Funcionalidade em desenvolvimento.', 'warning');
     },
     'pick-icon': async (t) => {
-      const s = await getSession();
-      const all = await store.getAgenda();
-      const i = all.findIndex(a => a.date === t.dataset.date && a.class === s.class);
-      if (i !== -1) all[i].icon = t.dataset.icon;
-      else all.push({ class_: s.class, date: t.dataset.date, icon: t.dataset.icon, title: '', time: '08:00' });
-      await store.setAgenda(all);
-      await renderAgendaEditor();
-      await renderAgenda();
-      await renderCalendarPreview();
+      showToast('Funcionalidade em desenvolvimento.', 'warning');
     },
     'open-student-view': (t) => openStudentView(+t.dataset.id),
     'print-day': (t) => showToast('Funcionalidade em desenvolvimento.', 'warning'),
