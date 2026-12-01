@@ -25,7 +25,7 @@ app = FastAPI(title="CrecheNow API", docs_url=None, redoc_url=None, openapi_url=
 
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
-from routers import auth, people, notifications, routines, agenda, cardapio, calendar, messages
+from routers import auth, people, notifications, routines, agenda, cardapio, calendar, messages, setup
 app.include_router(auth.router)
 app.include_router(people.router)
 app.include_router(notifications.router)
@@ -34,6 +34,7 @@ app.include_router(agenda.router)
 app.include_router(cardapio.router)
 app.include_router(calendar.router)
 app.include_router(messages.router)
+app.include_router(setup.router)
 
 @app.get("/docs")
 def admin_docs(admin=Depends(verify_admin)):
