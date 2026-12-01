@@ -1,6 +1,5 @@
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import HTMLResponse, RedirectResponse
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
@@ -10,22 +9,9 @@ from database import get_db
 from models import Login, Person
 from auth import verify_password, create_access_token
 
-security = HTTPBearer()
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     raise ValueError("SECRET_KEY não configurada")
-
-def verify_admin(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    try:
-        token = credentials.credentials
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        person_id = payload.get("sub")
-        role = payload.get("role")
-        if not person_id or role != "secretary":
-            raise HTTPException(status_code=403, detail="Acesso restrito")
-        return {"person_id": person_id, "role": role}
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Token inválido")
 
 app = FastAPI(title="CrecheNow API", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -105,8 +91,20 @@ def docs_login_submit(request: Request, db: Session = Depends(get_db)):
     return RedirectResponse(url=f"/docs?token={token}", status_code=302)
 
 @app.get("/docs")
-def admin_docs(token: str = None, admin=Depends(verify_admin)):
-    return HTMLResponse(content="""
+def admin_docs(token: str = None):
+    if not token:
+        return RedirectResponse(url="/docs-login", status_code=302)
+    
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        person_id = payload.get("sub")
+        role = payload.get("role")
+        if not person_id or role != "secretary":
+            return RedirectResponse(url="/docs-login", status_code=302)
+    except JWTError:
+        return RedirectResponse(url="/docs-login", status_code=302)
+    
+    return HTMLResponse(content=f"""
     <!DOCTYPE html>
     <html>
     <head>
@@ -117,17 +115,29 @@ def admin_docs(token: str = None, admin=Depends(verify_admin)):
         <div id="swagger-ui"></div>
         <script src="https://unpkg.com/swagger-ui-dist@4/swagger-ui-bundle.js"></script>
         <script>
-        SwaggerUIBundle({
-            url: "/openapi.json?token=" + new URLSearchParams(window.location.search).get("token"),
+        SwaggerUIBundle({{
+            url: "/openapi.json?token={token}",
             dom_id: '#swagger-ui',
-        })
+        }})
         </script>
     </body>
     </html>
     """)
 
 @app.get("/openapi.json")
-def admin_openapi(admin=Depends(verify_admin)):
+def admin_openapi(token: str = None):
+    if not token:
+        raise HTTPException(status_code=401, detail="Token não fornecido")
+    
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        person_id = payload.get("sub")
+        role = payload.get("role")
+        if not person_id or role != "secretary":
+            raise HTTPException(status_code=403, detail="Acesso restrito")
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Token inválido")
+    
     return app.openapi()
 
 @app.get("/")
