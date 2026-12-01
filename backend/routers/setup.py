@@ -21,15 +21,9 @@ def create_first_user(request: FirstUserRequest, db: Session = Depends(get_db)):
     person = Person(name=request.name, email=request.email)
     db.add(person)
     db.flush()
-    
     db.add(Secretary(person_id=person.id, is_junior=False))
     db.flush()
-    
-    db.add(Login(
-        person_id=person.id, email=request.email,
-        hashed_password=get_password_hash(request.senha),
-        role="secretary", is_junior=False
-    ))
+    db.add(Login(person_id=person.id, email=request.email, hashed_password=get_password_hash(request.senha), role="secretary", is_junior=False))
     db.commit()
     return {"message": "Primeiro usuário criado!", "person_id": person.id}
 
@@ -90,6 +84,7 @@ def create_login(request: CreateLoginRequest, db: Session = Depends(get_db), cur
     if db.query(Login).filter(Login.person_id == request.person_id).first():
         raise HTTPException(status_code=400, detail="Esta pessoa já possui login")
     
+    # Determina o role e bloqueia alunos
     role = None
     is_junior = False
     if db.query(Student).filter(Student.person_id == person.id).first():
@@ -107,11 +102,7 @@ def create_login(request: CreateLoginRequest, db: Session = Depends(get_db), cur
     if not person.email:
         person.email = request.email
         
-    db.add(Login(
-        person_id=person.id, email=request.email,
-        hashed_password=get_password_hash(request.senha),
-        role=role, is_junior=is_junior
-    ))
+    db.add(Login(person_id=person.id, email=request.email, hashed_password=get_password_hash(request.senha), role=role, is_junior=is_junior))
     db.commit()
     
     return {"message": f"Login criado para {person.name}!", "email": request.email}
@@ -141,11 +132,8 @@ def list_people_without_login(db: Session = Depends(get_db), current_user=Depend
             person_type = "secretary"
             
         if person_type == "student":
-            continue # Alunos não aparecem na lista de criação de login
+            continue 
             
-        result.append({
-            "id": p.id, "name": p.name, "type": person_type, 
-            "class_": class_, "has_login": has_login
-        })
+        result.append({"id": p.id, "name": p.name, "type": person_type, "class_": class_, "has_login": has_login})
     
     return result
