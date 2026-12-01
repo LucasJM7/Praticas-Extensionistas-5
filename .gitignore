@@ -3,7 +3,9 @@ backend/*.db
 backend/.env
 backend/__pycache__/
 backend/venv/
+*.pyc
 
 # Geral
 .DS_Store
 Thumbs.db
+.env
