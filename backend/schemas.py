@@ -15,43 +15,84 @@ class LoginResponse(BaseModel):
     is_junior: bool = False
 
 class PersonCreate(BaseModel):
-    type: str
     name: str
     birth_date: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
-    class_: Optional[str] = None
-    allergies: Optional[str] = None
-    is_junior: bool = False
-    guardians: Optional[List[dict]] = None
-    parent_ids: Optional[List[int]] = None
-    linked_student_ids: Optional[List[int]] = None
 
 class PersonUpdate(BaseModel):
     name: Optional[str] = None
     birth_date: Optional[str] = None
     phone: Optional[str] = None
     email: Optional[str] = None
-    class_: Optional[str] = None
-    allergies: Optional[str] = None
-    guardians: Optional[List[dict]] = None
-    parent_ids: Optional[List[int]] = None
-    linked_student_ids: Optional[List[int]] = None
 
 class PersonResponse(BaseModel):
     id: int
-    type: str
     name: str
     birth_date: Optional[str]
     phone: Optional[str]
     email: Optional[str]
-    class_: Optional[str]
-    allergies: Optional[str]
-    is_junior: bool
-    guardians: Optional[List[dict]]
-    parent_ids: Optional[List[int]]
-    linked_student_ids: Optional[List[int]]
+    type: Optional[str] = None
+    class_: Optional[str] = None
+    allergies: Optional[str] = None
+    is_junior: Optional[bool] = None
+    
+    class Config:
+        from_attributes = True
 
+class StudentCreate(BaseModel):
+    person: PersonCreate
+    class_: str
+    allergies: Optional[str] = None
+    parent_ids: Optional[List[int]] = None
+
+class StudentResponse(BaseModel):
+    id: int
+    person_id: int
+    name: str
+    class_: str
+    allergies: Optional[str]
+    parents: Optional[List[dict]] = None
+    
+    class Config:
+        from_attributes = True
+
+class ParentCreate(BaseModel):
+    person: PersonCreate
+    student_ids: Optional[List[int]] = None
+
+class ParentResponse(BaseModel):
+    id: int
+    person_id: int
+    name: str
+    students: Optional[List[dict]] = None
+    
+    class Config:
+        from_attributes = True
+
+class TeacherCreate(BaseModel):
+    person: PersonCreate
+    class_: str
+
+class TeacherResponse(BaseModel):
+    id: int
+    person_id: int
+    name: str
+    class_: str
+    
+    class Config:
+        from_attributes = True
+
+class SecretaryCreate(BaseModel):
+    person: PersonCreate
+    is_junior: bool = False
+
+class SecretaryResponse(BaseModel):
+    id: int
+    person_id: int
+    name: str
+    is_junior: bool
+    
     class Config:
         from_attributes = True
 
