@@ -1,8 +1,14 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.responses import HTMLResponse, RedirectResponse
 from jose import jwt, JWTError
+from sqlalchemy.orm import Session
 import os
+
+from database import get_db
+from models import Login, Person
+from auth import verify_password, create_access_token
 
 security = HTTPBearer()
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -36,17 +42,89 @@ app.include_router(calendar.router)
 app.include_router(messages.router)
 app.include_router(setup.router)
 
-@app.get("/docs")
-def admin_docs(admin=Depends(verify_admin)):
-    from fastapi.responses import HTMLResponse
+# Página de login para acessar o docs
+@app.get("/docs-login")
+def docs_login_page():
     return HTMLResponse(content="""
     <!DOCTYPE html>
-    <html><head><title>Docs</title>
-    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@4/swagger-ui.css">
-    </head><body><div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@4/swagger-ui-bundle.js"></script>
-    <script>SwaggerUIBundle({url: "/openapi.json", dom_id: '#swagger-ui'})</script>
-    </body></html>""")
+    <html>
+    <head>
+        <title>CrecheNow - Acesso Admin</title>
+        <style>
+            body { font-family: Arial, sans-serif; max-width: 400px; margin: 100px auto; padding: 20px; }
+            input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
+            button { width: 100%; padding: 10px; background: #2a66b4; color: white; border: none; cursor: pointer; }
+            button:hover { background: #1d4a8a; }
+            .error { color: red; margin: 10px 0; }
+        </style>
+    </head>
+    <body>
+        <h2>🔐 Acesso Administrativo</h2>
+        <form method="POST" action="/docs-login">
+            <input type="email" name="email" placeholder="Email" required>
+            <input type="password" name="senha" placeholder="Senha" required>
+            <button type="submit">Acessar Docs</button>
+        </form>
+    </body>
+    </html>
+    """)
+
+@app.post("/docs-login")
+def docs_login_submit(request: Request, db: Session = Depends(get_db)):
+    form = dict(request.form())
+    email = form.get("email")
+    senha = form.get("senha")
+    
+    login_obj = db.query(Login).filter(Login.email == email).first()
+    if not login_obj or not verify_password(senha, login_obj.hashed_password):
+        return HTMLResponse(content="""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Erro</title></head>
+        <body style="font-family: Arial; max-width: 400px; margin: 100px auto; padding: 20px;">
+            <h2 style="color: red;">❌ Credenciais inválidas</h2>
+            <a href="/docs-login">Voltar</a>
+        </body>
+        </html>
+        """)
+    
+    person = db.query(Person).filter(Person.id == login_obj.person_id).first()
+    if not person or login_obj.role != "secretary":
+        return HTMLResponse(content="""
+        <!DOCTYPE html>
+        <html>
+        <head><title>Erro</title></head>
+        <body style="font-family: Arial; max-width: 400px; margin: 100px auto; padding: 20px;">
+            <h2 style="color: red;">❌ Acesso restrito a secretários</h2>
+            <a href="/docs-login">Voltar</a>
+        </body>
+        </html>
+        """)
+    
+    token = create_access_token({"sub": person.id, "role": login_obj.role})
+    return RedirectResponse(url=f"/docs?token={token}", status_code=302)
+
+@app.get("/docs")
+def admin_docs(token: str = None, admin=Depends(verify_admin)):
+    return HTMLResponse(content="""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>CrecheNow API Docs</title>
+        <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@4/swagger-ui.css">
+    </head>
+    <body>
+        <div id="swagger-ui"></div>
+        <script src="https://unpkg.com/swagger-ui-dist@4/swagger-ui-bundle.js"></script>
+        <script>
+        SwaggerUIBundle({
+            url: "/openapi.json?token=" + new URLSearchParams(window.location.search).get("token"),
+            dom_id: '#swagger-ui',
+        })
+        </script>
+    </body>
+    </html>
+    """)
 
 @app.get("/openapi.json")
 def admin_openapi(admin=Depends(verify_admin)):
@@ -54,4 +132,4 @@ def admin_openapi(admin=Depends(verify_admin)):
 
 @app.get("/")
 def root():
-    return {"message": "CrecheNow API rodando"}
+    return {"message": "CrecheNow API rodando", "docs": "/docs-login"}
