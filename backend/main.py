@@ -8,7 +8,12 @@ if not SECRET_KEY:
 
 app = FastAPI(title="CrecheNow API", docs_url=None, redoc_url=None, openapi_url=None)
 
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 from routers import auth, people, notifications, routines, agenda, cardapio, calendar, messages, setup
 app.include_router(auth.router)
@@ -24,3 +29,7 @@ app.include_router(setup.router)
 @app.get("/")
 def root():
     return {"message": "CrecheNow API rodando"}
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
