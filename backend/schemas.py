@@ -51,6 +51,7 @@ class PersonResponse(BaseModel):
     guardians: Optional[List[dict]]
     parent_ids: Optional[List[int]]
     linked_student_ids: Optional[List[int]]
+
     class Config:
         from_attributes = True
 
@@ -62,11 +63,38 @@ class NotificationCreate(BaseModel):
     body: str
     date: Optional[datetime] = None
 
+class NoticeResponseCreate(BaseModel):
+    notice_id: int
+    kind: str
+    value: str
+
 class RoutineCreate(BaseModel):
     student_id: int
     attendance: bool
     questions: Optional[dict] = None
     comment: Optional[str] = None
+
+class AgendaItemCreate(BaseModel):
+    class_: str
+    date: str
+    icon: Optional[str] = None
+    title: str
+    time: Optional[str] = None
+
+class CardapioItemCreate(BaseModel):
+    date: str
+    meal: str
+
+class CalendarEventCreate(BaseModel):
+    type: str
+    date: str
+    title: str
+
+class SchoolCalendarUpdate(BaseModel):
+    school_days: Optional[List[int]] = None
+    overrides: Optional[dict] = None
+    access_parent: Optional[str] = None
+    access_teacher: Optional[str] = None
 
 class MessageCreate(BaseModel):
     thread_id: str
