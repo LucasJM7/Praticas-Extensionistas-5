@@ -12,10 +12,7 @@ const CrecheNowNotifications = (() => {
   let currentSession = null;
   let currentClasses = null;
 
-  const getSession = async () => {
-    if (!currentSession) currentSession = await store.getSession();
-    return currentSession;
-  };
+  const getSession = async () => { if (!currentSession) currentSession = await store.getSession(); return currentSession; };
 
   const getMyClasses = async () => {
     if (currentClasses !== null) return currentClasses;
@@ -23,7 +20,9 @@ const CrecheNowNotifications = (() => {
     if (!s) { currentClasses = []; return []; }
     if (s.role === 'parent') {
       const p = await store.getPerson(s.personId);
-      currentClasses = [...new Set((p?.linkedStudentIds || []).map(id => store.getPerson(id)?.class_).filter(Boolean))];
+      const students = await store.getStudents();
+      const kids = students.filter(st => (p?.linkedStudentIds || []).includes(st.id));
+      currentClasses = [...new Set(kids.map(k => k.class_).filter(Boolean))];
     } else if (s.role === 'teacher') {
       currentClasses = [s.class];
     } else {
@@ -33,38 +32,52 @@ const CrecheNowNotifications = (() => {
   };
 
   const resetCache = () => { currentSession = null; currentClasses = null; };
-
   const isUnread = (n, s) => s && s.role !== 'secretary' && !store.isRead(n, s.personId);
 
   const responseZoneHTML = (n, s) => {
     if (!n.response_type || s?.role !== 'parent') return '';
+    if (n.response_type === 'Sim/Não') {
+      return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
+        <button class="btn btn-sm ms-2 btn-outline-success" data-action="respond" data-notice="${n.id}" data-value="sim">Sim</button>
+        <button class="btn btn-sm ms-1 btn-outline-danger" data-action="respond" data-notice="${n.id}" data-value="nao">Não</button></div>`;
+    }
     return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
-      <button class="btn btn-sm ms-2 btn-outline-success" data-action="respond" data-notice="${n.id}" data-value="sim">Sim</button>
-      <button class="btn btn-sm ms-1 btn-outline-danger" data-action="respond" data-notice="${n.id}" data-value="nao">Não</button></div>`;
+      <div class="d-flex gap-2 mt-1"><input type="text" class="form-control form-control-sm" data-role="response-text" placeholder="Sua resposta...">
+      <button class="btn btn-sm btn-success" data-action="respond-text" data-notice="${n.id}">Enviar</button></div></div>`;
+  };
+
+  const showToast = (msg, type = 'success') => {
+    const c = el('toast-container') || document.body;
+    const t = document.createElement('div');
+    t.className = `toast align-items-center text-bg-${type} border-0 show`;
+    t.innerHTML = `<div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+    c.appendChild(t);
+    setTimeout(() => t.remove(), 4000);
   };
 
   const renderFeed = async (filter = 'all', containerId = 'carousel-inner-notifs') => {
     const c = el(containerId);
     if (!c) return;
-    const s = await getSession();
-    const cls = await getMyClasses();
-    let all = await store.getNotifications();
-    if (cls) all = all.filter(n => !n.target_class || n.target_class === 'all' || cls.includes(n.target_class));
-    const list = all.filter(n => filter === 'all' || n.type === filter);
-    const isSecretary = s?.role === 'secretary';
-    if (list.length === 0) {
-      c.innerHTML = '<div class="carousel-item active"><div class="notify-card"><div class="text-center text-muted">Nenhum comunicado encontrado.</div></div></div>';
-    } else {
-      c.innerHTML = list.map((n, i) => `
+    try {
+      const s = await getSession();
+      const cls = await getMyClasses();
+      let all = await store.getNotifications();
+      if (cls) all = all.filter(n => !n.target_class || n.target_class === 'all' || cls.includes(n.target_class));
+      const list = all.filter(n => filter === 'all' || n.type === filter);
+      const isSecretary = s?.role === 'secretary';
+      c.innerHTML = list.length ? list.map((n, i) => `
         <div class="carousel-item ${i === 0 ? 'active' : ''}">
           <div class="notify-card ${!isSecretary && isUnread(n, s) ? 'unread' : ''}" data-type="${esc(n.type)}">
             <div class="d-flex justify-content-between align-items-start mb-1"><h5 class="fw-bold mb-0">${esc(n.title)}</h5>
             <span class="badge ${!isSecretary && isUnread(n, s) ? 'bg-warning text-dark' : 'bg-secondary'}">${!isSecretary && isUnread(n, s) ? 'Novo' : (isSecretary ? 'Enviado' : 'Lido')}</span></div>
-            <p class="text-muted mb-1 notify-body">${esc(n.body)}</p>${!isSecretary ? responseZoneHTML(n, s) : ''}
-            <div class="d-flex justify-content-between align-items-center mt-auto gap-2"><small class="text-muted">${utils.formatDateTimeBR(n.date)}</small></div>
-          </div></div>`).join('');
-    }
-    refreshCarousel(containerId.replace('inner-', ''));
+            <p class="text-muted mb-1 notify-body">${esc(n.body)}</p>
+            ${!isSecretary ? responseZoneHTML(n, s) : ''}
+            <div class="d-flex justify-content-between align-items-center mt-auto gap-2"><small class="text-muted">${utils.formatDateTimeBR(n.date)}</small>
+            ${!isSecretary && isUnread(n, s) ? `<button class="btn btn-sm btn-outline-success" data-action="mark-read" data-item-id="${n.id}">Marcar lido</button>` : ''}</div>
+          </div></div>`).join('')
+        : '<div class="carousel-item active"><div class="notify-card"><div class="text-center text-muted">Nenhum comunicado encontrado.</div></div></div>';
+      refreshCarousel(containerId.replace('inner-', ''));
+    } catch (err) { showToast('Erro ao carregar comunicados: ' + err.message, 'danger'); }
   };
 
   const refreshCarousel = (id = 'notifications-carousel') => {
@@ -80,10 +93,10 @@ const CrecheNowNotifications = (() => {
     const cls = await getMyClasses();
     const week = utils.getWeekDates();
     const allAgenda = await store.getAgenda();
-    const agenda = allAgenda.filter(a => !cls || a.class === cls);
+    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class)); // >>> corrigido: era a.class === cls (array!)
     const events = await store.getEvents();
     const chips = week.map(d => {
-      const on = store.isSchoolDay(d);
+      const on = store.isSchoolDaySync(d); // >>> corrigido: era async sem await
       const ag = on ? agenda.find(a => a.date === d) : null;
       const ev = events.find(e => e.date === d);
       return `<div class="cal-chip ${on ? '' : 'off'}"><div class="chip-day">${WEEKDAYS[utils.getWeekdayIndex(d)]} ${+d.slice(8)}</div>
@@ -137,7 +150,7 @@ const CrecheNowNotifications = (() => {
     const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
     const cls = await getMyClasses();
     const allAgenda = await store.getAgenda();
-    const agenda = allAgenda.filter(a => !cls || a.class === cls);
+    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class)); // >>> includes
     const events = await store.getEvents();
     const allCardapio = await store.getCardapio();
     const dates = mode === 'year'
@@ -146,16 +159,14 @@ const CrecheNowNotifications = (() => {
     const cells = [];
     for (const d of dates) {
       const dt = utils.parseISO(d);
-      const on = store.isSchoolDay(d);
+      const on = store.isSchoolDaySync(d); // >>> sync
       const ag = on ? agenda.filter(a => a.date === d) : [];
       const ca = on ? allCardapio.filter(c => c.date === d && c.meal) : [];
       const ev = events.filter(x => x.date === d);
       const hasContent = ag.length || ca.length || ev.length;
       let html = `<div class="calendar-cell ${!on && !ev.length ? 'no-school' : (hasContent ? 'has-content' : '')}">
         <div class="cell-header"><small class="text-muted">${WEEKDAYS[dt.getDay()]}</small><strong>${dt.getDate()}/${String(dt.getMonth() + 1).padStart(2, '0')}</strong></div>`;
-      if (!on && !ev.length) {
-        html += '<div class="cell-item no-school">Sem aula</div>';
-      }
+      if (!on && !ev.length) html += '<div class="cell-item no-school">Sem aula</div>';
       ag.forEach(a => { html += `<div class="cell-item agenda">${esc(a.icon || '')} ${esc(a.time)} ${esc(a.title)}${a.class ? ` <em>(${esc(a.class)})</em>` : ''}</div>`; });
       ca.forEach(c => { html += `<div class="cell-item cardapio">${esc(c.meal)}</div>`; });
       ev.forEach(x => { html += `<div class="cell-item event">📣 ${esc(x.title)}</div>`; });
@@ -176,21 +187,17 @@ const CrecheNowNotifications = (() => {
     const cls = await getMyClasses();
     const week = utils.getWeekDates();
     const allAgenda = await store.getAgenda();
-    const weekAgenda = allAgenda.filter(a => (!cls || a.class === cls) && week.includes(a.date));
+    const weekAgenda = allAgenda.filter(a => (!cls || cls.includes(a.class)) && week.includes(a.date)); // >>> includes
     const byDate = {};
-    weekAgenda.forEach(a => byDate[a.date] = a);
+    weekAgenda.forEach(a => { (byDate[a.date] = byDate[a.date] || []).push(a); }); // >>> aceita múltiplas atividades/dia
     const items = week.map(d => {
       const wd = WEEKDAYS_LONG[utils.getWeekdayIndex(d)];
       const dl = utils.formatDateBR(d);
-      if (!store.isSchoolDay(d)) {
-        return `<div class="agenda-card no-school"><div class="flex-grow-1"><strong class="d-block text-muted" style="font-size:.9rem">Sem aula</strong><small class="text-muted">${wd} ${dl}</small></div></div>`;
-      }
-      const it = byDate[d];
-      if (!it || !it.title) {
-        return `<div class="agenda-card empty"><div class="flex-grow-1"><strong class="d-block text-muted" style="font-size:.9rem">(sem atividade)</strong><small class="text-muted">${wd} ${dl}</small></div></div>`;
-      }
-      return `<div class="agenda-card"><div class="me-2 fs-4">${esc(it.icon || '')}</div><div class="flex-grow-1">
-        <strong class="d-block text-primary" style="font-size:.9rem">${esc(it.title)}</strong><small class="text-muted">${wd} ${dl} • ${esc(it.time || '')}</small></div></div>`;
+      if (!store.isSchoolDaySync(d)) return `<div class="agenda-card no-school"><div class="flex-grow-1"><strong class="d-block text-muted" style="font-size:.9rem">Sem aula</strong><small class="text-muted">${wd} ${dl}</small></div></div>`;
+      const its = byDate[d] || [];
+      if (!its.length) return `<div class="agenda-card empty"><div class="flex-grow-1"><strong class="d-block text-muted" style="font-size:.9rem">(sem atividade)</strong><small class="text-muted">${wd} ${dl}</small></div></div>`;
+      return its.map(it => `<div class="agenda-card"><div class="me-2 fs-4">${esc(it.icon || '')}</div><div class="flex-grow-1">
+        <strong class="d-block text-primary" style="font-size:.9rem">${esc(it.title)}</strong><small class="text-muted">${wd} ${dl} • ${esc(it.time || '')}</small></div></div>`).join('');
     }).join('');
     c.innerHTML = items;
   };
@@ -204,8 +211,8 @@ const CrecheNowNotifications = (() => {
     const items = utils.getWeekDates().map(d => {
       const wd = WEEKDAYS_LONG[utils.getWeekdayIndex(d)].slice(0, 3);
       const dl = utils.formatDateBR(d);
-      const head = `<div class="me-2" style="min-width:80px;font-size:.85rem"><div class="fw-bold ${store.isSchoolDay(d) ? 'text-success' : 'text-muted'}">${wd}</div><small class="text-muted">${dl}</small></div>`;
-      if (!store.isSchoolDay(d)) return `<div class="cardapio-item no-school">${head}<div class="small text-muted fst-italic">Sem aula</div></div>`;
+      const head = `<div class="me-2" style="min-width:80px;font-size:.85rem"><div class="fw-bold ${store.isSchoolDaySync(d) ? 'text-success' : 'text-muted'}">${wd}</div><small class="text-muted">${dl}</small></div>`;
+      if (!store.isSchoolDaySync(d)) return `<div class="cardapio-item no-school">${head}<div class="small text-muted fst-italic">Sem aula</div></div>`;
       const it = byDate[d];
       return `<div class="cardapio-item">${head}<div class="small text-muted">${it ? esc(it.meal) : '<em>não definido</em>'}</div></div>`;
     }).join('');
@@ -216,31 +223,25 @@ const CrecheNowNotifications = (() => {
     const today = el('routine-today');
     const hist = el('routine-history');
     if (!today) return;
-    const routines = await store.getRoutinesByStudent(studentId);
-    const iso = utils.todayISO();
-    const r = routines.find(x => x.date.startsWith(iso));
-    if (!r) {
-      today.innerHTML = '<p class="text-muted text-center mt-4">Nenhum registro de rotina para hoje ainda.</p>';
-      if (hist) hist.innerHTML = '';
-      return;
-    }
-    if (!r.attendance) {
-      today.innerHTML = '<div class="absent-message"><div><div style="font-size:2.5rem">😷</div><div class="mt-2">A criança não foi hoje</div></div></div>';
-      if (hist) hist.innerHTML = '';
-      return;
-    }
-    const q = r.questions || {};
-    const ic = v => v === 'sim' ? '<span class="text-success fw-bold">Sim</span>' : '<span class="text-danger fw-bold">Não</span>';
-    today.innerHTML = `<div class="routine-grid">
-      <div class="routine-item">Atenção: ${ic(q.attention)}</div><div class="routine-item">Deveres: ${ic(q.homework)}</div>
-      <div class="routine-item">Colegas: ${ic(q.peers)}</div>
-      <div class="routine-item" style="grid-column:1/-1">Alimentação: ${ic(q.food)}</div></div>
-      ${r.comment ? '<div class="click-hint">Clique para ver detalhes</div>' : ''}`;
-    today.onclick = () => openRoutineModal(r, ic);
-    if (hist) {
-      const h = routines.filter(x => !x.date.startsWith(iso)).slice(0, 10);
-      hist.innerHTML = h.length ? '<h6 class="small fw-bold mb-2">Dias Anteriores:</h6>' + h.map(x => `<div class="border-bottom pb-2 mb-2 small"><div class="fw-bold text-muted">${utils.formatDateBR(x.date)} ${x.attendance === false ? '<span class="text-danger">(Faltou)</span>' : ''}</div><div>${esc(x.comment || 'Sem comentários.')}</div></div>`).join('') : '<p class="text-muted small mb-0">Sem histórico anterior.</p>';
-    }
+    try {
+      const routines = await store.getRoutinesByStudent(studentId);
+      const iso = utils.todayISO();
+      const r = routines.find(x => x.date.startsWith(iso));
+      if (!r) { today.innerHTML = '<p class="text-muted text-center mt-4">Nenhum registro de rotina para hoje ainda.</p>'; if (hist) hist.innerHTML = ''; return; }
+      if (!r.attendance) { today.innerHTML = '<div class="absent-message"><div><div style="font-size:2.5rem">😷</div><div class="mt-2">A criança não foi hoje</div></div></div>'; if (hist) hist.innerHTML = ''; return; }
+      const q = r.questions || {};
+      const ic = v => v === 'sim' ? '<span class="text-success fw-bold">Sim</span>' : '<span class="text-danger fw-bold">Não</span>';
+      today.innerHTML = `<div class="routine-grid">
+        <div class="routine-item">Atenção: ${ic(q.attention)}</div><div class="routine-item">Deveres: ${ic(q.homework)}</div>
+        <div class="routine-item">Colegas: ${ic(q.peers)}</div>
+        <div class="routine-item" style="grid-column:1/-1">Alimentação: ${ic(q.food)}</div></div>
+        ${r.comment ? '<div class="click-hint">Clique para ver detalhes</div>' : ''}`;
+      today.onclick = () => openRoutineModal(r, ic);
+      if (hist) {
+        const h = routines.filter(x => !x.date.startsWith(iso)).slice(0, 10);
+        hist.innerHTML = h.length ? '<h6 class="small fw-bold mb-2">Dias Anteriores:</h6>' + h.map(x => `<div class="border-bottom pb-2 mb-2 small"><div class="fw-bold text-muted">${utils.formatDateBR(x.date)} ${x.attendance === false ? '<span class="text-danger">(Faltou)</span>' : ''}</div><div>${esc(x.comment || 'Sem comentários.')}</div></div>`).join('') : '<p class="text-muted small mb-0">Sem histórico anterior.</p>';
+      }
+    } catch (err) { today.innerHTML = `<p class="text-danger small">Erro ao carregar rotina: ${esc(err.message)}</p>`; }
   };
 
   const openRoutineModal = (r, ic) => {
@@ -261,7 +262,7 @@ const CrecheNowNotifications = (() => {
     const allStudents = await store.getStudents();
     const students = allStudents.filter(x => x.class_ === s.class);
     const sel = el('routineStudentSelect');
-    if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' + students.map(x => `<option value="${x.person_id}">${esc(x.name)}</option>`).join('');
+    if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' + students.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
     const list = el('teacher-students-list');
     if (list) {
       const today = utils.todayISO();
@@ -303,15 +304,6 @@ const CrecheNowNotifications = (() => {
     openModal('myDataModal');
   };
 
-  const showToast = (msg, type = 'success') => {
-    const c = el('toast-container') || document.body;
-    const t = document.createElement('div');
-    t.className = `toast align-items-center text-bg-${type} border-0 show`;
-    t.innerHTML = `<div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
-    c.appendChild(t);
-    setTimeout(() => t.remove(), 4000);
-  };
-
   const activeFilter = () => document.querySelector('[data-filter].active')?.dataset.filter || 'all';
   const activeTab = () => document.querySelector('[data-inbox-tab].active')?.dataset.inboxTab || 'received';
 
@@ -319,7 +311,7 @@ const CrecheNowNotifications = (() => {
     const t = el('sent-notifications');
     if (!t) return;
     const n = await store.getNotifications();
-    t.innerHTML = n.length ? n.map(s => `<tr data-action="open-responses" data-id="${s.id}" style="cursor:pointer"><td class="small">${esc(s.title)}</td><td><span class="badge bg-light text-dark border">${esc(s.type)}</span></td><td class="small text-muted">${utils.formatDateTimeBR(s.date)}</td><td><span class="badge bg-secondary">0 resposta(s)</span></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3 small">Nenhum envio.</td></tr>';
+    t.innerHTML = n.length ? n.map(s => `<tr data-action="open-responses" data-id="${s.id}" style="cursor:pointer"><td class="small">${esc(s.title)}</td><td><span class="badge bg-light text-dark border">${esc(s.type)}</span></td><td class="small text-muted">${utils.formatDateTimeBR(s.date)}</td><td><span class="badge bg-info">Ver respostas</span></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted py-3 small">Nenhum envio.</td></tr>';
   };
 
   const openResponsesModal = async (id) => {
@@ -329,7 +321,7 @@ const CrecheNowNotifications = (() => {
     const rs = await store.getResponsesForNotice(n.id);
     el('noticeResponsesBody').innerHTML = `<p class="small"><strong>${esc(n.title)}</strong> — resposta esperada: ${esc(n.response_type || '—')}</p>` +
       (rs.length ? rs.map(r => { const v = r.kind === 'yesno' ? (r.value === 'sim' ? 'Sim' : 'Não') : r.value;
-        return `<div class="message-item mb-2"><div class="msg-header"><strong>${esc(r.person_id)}</strong><small>${utils.formatDateTimeBR(r.date)}</small></div><div class="msg-body">${esc(v)}</div></div>`; }).join('') : '<p class="text-muted small">Nenhuma resposta recebida ainda.</p>');
+        return `<div class="message-item mb-2"><div class="msg-header"><strong>Resp. #${r.person_id}</strong><small>${utils.formatDateTimeBR(r.date)}</small></div><div class="msg-body">${esc(v)}</div></div>`; }).join('') : '<p class="text-muted small">Nenhuma resposta recebida ainda.</p>');
     openModal('noticeResponsesModal');
   };
 
@@ -347,11 +339,7 @@ const CrecheNowNotifications = (() => {
     } else if (s.role === 'teacher') {
       const students = await store.getStudents();
       for (const st of students.filter(x => x.class_ === s.class)) {
-        if (st.parents) {
-          for (const p of st.parents) {
-            recipients.push({ id: p.id, label: `${p.name} (resp. de ${st.name})`, childId: st.id });
-          }
-        }
+        for (const p of (st.parents || [])) recipients.push({ id: p.person_id || p.id, label: `${p.name} (resp. de ${st.name})`, childId: st.id });
       }
     } else {
       const teachers = await store.getTeachers();
@@ -405,7 +393,7 @@ const CrecheNowNotifications = (() => {
     const allMsgs = await store.getMessages();
     const list = allMsgs.filter(m => (m.thread_id || ('solo_' + m.id)) === tid).sort((a, b) => new Date(a.date) - new Date(b.date));
     if (!list.length) return;
-    list.filter(m => m.to_person_id === s.personId && !m.read).forEach(m => store.markMessageAsRead(m.id));
+    await Promise.all(list.filter(m => m.to_person_id === s.personId && !m.read).map(m => store.markMessageAsRead(m.id)));
     const otherId = list.find(m => m.from_person_id !== s.personId)?.from_person_id || list[0].to_person_id;
     const other = await store.getPerson(otherId);
     el('threadModalBody').innerHTML = `<h6 class="small fw-bold mb-2">Conversa com ${esc(other?.name || '?')}</h6><div class="thread-list mb-3">` +
@@ -440,15 +428,13 @@ const CrecheNowNotifications = (() => {
   const renderPermissionsList = async () => {
     const t = el('permissions-list');
     if (!t) return;
-    const cal = await store.getSchoolCalendar();
+    const cal = await store.getSchoolCalendar(); // >>> já vem objeto; sem JSON.parse
     t.innerHTML = `
       <tr><td class="small fw-bold" colspan="3">📅 Permissões do Calendário</td></tr>
       <tr><td class="small">Calendário - Pais podem ver até</td><td><span class="badge bg-info">${MODE_LABEL[cal.access_parent || 'year']}</span></td>
         <td><button class="btn btn-sm btn-outline-primary" data-action="edit-access" data-role="parent">Alterar</button></td></tr>
       <tr><td class="small">Calendário - Professores podem ver até</td><td><span class="badge bg-info">${MODE_LABEL[cal.access_teacher || 'year']}</span></td>
-        <td><button class="btn btn-sm btn-outline-primary" data-action="edit-access" data-role="teacher">Alterar</button></td></tr>
-      <tr><td colspan="3"><hr class="my-2"><h6 class="small fw-bold mb-2">🔑 Gerenciamento</h6></td></tr>
-      <tr><td colspan="3"><small class="text-muted">Cadastros feitos via painel administrativo.</small></td></tr>`;
+        <td><button class="btn btn-sm btn-outline-primary" data-action="edit-access" data-role="teacher">Alterar</button></td></tr>`;
   };
 
   const renderPersonCreateForm = type => {
@@ -498,19 +484,19 @@ const CrecheNowNotifications = (() => {
     const s = await getSession();
     const allAgenda = await store.getAgenda();
     const byDate = {};
-    allAgenda.filter(a => a.class === s.class && week.includes(a.date)).forEach(a => byDate[a.date] = a);
+    allAgenda.filter(a => a.class === s.class && week.includes(a.date)).forEach(a => { (byDate[a.date] = byDate[a.date] || []).push(a); });
     let html = `<div class="d-flex justify-content-between align-items-center mb-2">
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="agenda-week-prev">‹</button>
       <strong class="small">Semana de ${utils.formatDateBR(week[0])} a ${utils.formatDateBR(week[5])}</strong>
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="agenda-week-next">›</button></div>`;
     week.forEach((d, i) => {
       const wd = WEEKDAYS[utils.getWeekdayIndex(d)];
-      if (!store.isSchoolDay(d)) {
+      if (!store.isSchoolDaySync(d)) {
         html += `<div class="editor-item disabled-row"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px"><span class="small text-muted">Sem aula (${wd})</span></div>`;
       } else {
-        const it = byDate[d] || { icon: '📌', title: '', time: '08:00' };
+        const it = (byDate[d] || [])[0] || { icon: '📌', title: '', time: '08:00' };
         html += `<div class="editor-item" data-date="${d}"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px">
-          <span class="fs-4 agenda-icon-btn" data-index="${i}" data-date="${d}" title="Trocar emoji">${esc(it.icon || '📌')}</span>
+          <span class="fs-4 agenda-icon-btn" data-action="cycle-icon" data-date="${d}" title="Clique para trocar o ícone">${esc(it.icon || '📌')}</span>
           <input type="time" class="form-control form-control-sm" style="width:110px" value="${it.time || '08:00'}" data-field="time">
           <input type="text" class="form-control form-control-sm flex-grow-1" value="${esc(it.title || '')}" placeholder="Atividade" data-field="title">
           <button type="button" class="btn btn-danger btn-sm btn-remove" data-action="remove-agenda" data-date="${d}">×</button></div>`;
@@ -528,21 +514,16 @@ const CrecheNowNotifications = (() => {
     const allCardapio = await store.getCardapio();
     const byDate = {};
     allCardapio.forEach(c => byDate[c.date] = c);
-    let html = navBar('cd', view, ref, MODES);
-    if (view === 'week') {
-      const week = utils.getWeekDates(utils.mondayOf(ref));
-      html += `<strong class="d-block small mb-2">Semana de ${utils.formatDateBR(week[0])} a ${utils.formatDateBR(week[5])}</strong>`;
-      week.forEach(d => {
-        const wd = WEEKDAYS[utils.getWeekdayIndex(d)];
-        if (!store.isSchoolDay(d)) {
-          html += `<div class="editor-item disabled-row"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px"><span class="small text-muted">Sem aula (${wd})</span></div>`;
-        } else {
-          html += `<div class="editor-item" data-date="${d}"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px">
-            <input type="text" class="form-control form-control-sm flex-grow-1" value="${esc(byDate[d]?.meal || '')}" placeholder="Refeição do dia" data-field="meal" data-date="${d}">
-            <button type="button" class="btn btn-danger btn-sm btn-remove" data-action="remove-cardapio" data-date="${d}">×</button></div>`;
-        }
-      });
-    }
+    let html = navBar('cd', view, ref, MODES.filter(m => m !== 'year'));
+    const dates = view === 'month' ? utils.getMonthDates(ref.getFullYear(), ref.getMonth()) : utils.getWeekDates(utils.mondayOf(ref));
+    html += `<strong class="d-block small mb-2">${view === 'month' ? `${WEEKDAYS_LONG[0]}s de ${ref.getFullYear()}/${ref.getMonth() + 1}` : `Semana de ${utils.formatDateBR(dates[0])} a ${utils.formatDateBR(dates[dates.length - 1])}`}</strong>`;
+    dates.forEach(d => {
+      const wd = WEEKDAYS[utils.getWeekdayIndex(d)];
+      if (!store.isSchoolDaySync(d)) return;
+      html += `<div class="editor-item" data-date="${d}"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px">
+        <span class="small" style="width:60px">${wd}</span>
+        <input type="text" class="form-control form-control-sm flex-grow-1" value="${esc(byDate[d]?.meal || '')}" placeholder="Refeição do dia" data-field="meal" data-date="${d}"></div>`;
+    });
     box.innerHTML = html;
   };
 
@@ -554,14 +535,14 @@ const CrecheNowNotifications = (() => {
     const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
     const cal = await store.getSchoolCalendar();
     const events = await store.getEvents();
-    const schoolDays = JSON.parse(cal.school_days || '[1,2,3,4,5]');
+    const schoolDays = cal.school_days || [1, 2, 3, 4, 5]; // >>> sem JSON.parse (backend já decodifica)
     let html = `<div class="mb-2"><small class="fw-bold">Dias padrão da semana:</small><div class="d-flex flex-wrap gap-2 mt-1">` +
       WEEKDAYS_LONG.map((label, idx) => `<div class="form-check form-check-inline"><input class="form-check-input school-day-check" type="checkbox" value="${idx}" id="sc-day-${idx}" ${schoolDays.includes(idx) ? 'checked' : ''}><label class="form-check-label small" for="sc-day-${idx}">${WEEKDAYS[idx]}</label></div>`).join('') +
-      `</div></div>` + navBar('sc', view, ref, MODES);
+      `<button type="button" class="btn btn-sm btn-outline-success" data-action="save-school-days">Salvar dias padrão</button></div></div>` + navBar('sc', view, ref, MODES.filter(m => m !== 'year'));
     if (view === 'week') {
       const week = utils.getWeekDates(utils.mondayOf(ref));
       week.forEach(d => {
-        const on = store.isSchoolDay(d);
+        const on = store.isSchoolDaySync(d);
         html += `<div class="editor-item justify-content-between"><span class="small">${WEEKDAYS_LONG[utils.getWeekdayIndex(d)]} — ${utils.formatDateBR(d)}</span>
           <span><span class="badge ${on ? 'bg-success' : 'bg-secondary'} me-2">${on ? 'Com aula' : 'Sem aula'}</span>
           <button type="button" class="btn btn-sm ${on ? 'btn-outline-secondary' : 'btn-outline-success'}" data-action="toggle-school-day" data-date="${d}">${on ? 'Marcar sem aula' : 'Marcar com aula'}</button></span></div>`;
@@ -602,237 +583,136 @@ const CrecheNowNotifications = (() => {
   const renderUserManagement = async () => {
     const container = el('user-management-container');
     if (!container) return;
-
     container.innerHTML = `
       <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">👥 Cadastro de Usuários</h5>
-        </div>
+        <div class="card-header bg-primary text-white"><h5 class="mb-0">👥 Cadastro de Pessoas</h5></div>
         <div class="card-body">
-          <div class="row mb-3">
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Tipo de Usuário</label>
-              <select class="form-select" id="user-type" onchange="updateUserForm()">
-                <option value="">Selecione...</option>
-                <option value="student">Aluno</option>
-                <option value="parent">Responsável</option>
-                <option value="teacher">Professor</option>
-                <option value="secretary">Secretaria</option>
-              </select>
-            </div>
-          </div>
-
+          <div class="row mb-3"><div class="col-md-3">
+            <label class="form-label fw-bold">Tipo de Usuário</label>
+            <select class="form-select" id="user-type" onchange="updateUserForm()">
+              <option value="">Selecione...</option><option value="student">Aluno</option>
+              <option value="parent">Responsável</option><option value="teacher">Professor</option><option value="secretary">Secretaria</option>
+            </select></div></div>
           <div id="user-form-fields" style="display:none;">
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Nome Completo *</label>
-                <input type="text" class="form-control" id="user-name" required>
-              </div>
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Email *</label>
-                <input type="email" class="form-control" id="user-email" required>
-              </div>
-            </div>
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label">Data de Nascimento</label>
-                <input type="date" class="form-control" id="user-birth">
-              </div>
-              <div class="col-md-6">
-                <label class="form-label">Telefone</label>
-                <input type="text" class="form-control" id="user-phone" placeholder="(00) 00000-0000">
-              </div>
-            </div>
-
-            <div class="row mb-3" id="class-field" style="display:none;">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Turma *</label>
-                <select class="form-select" id="user-class">
-                  <option value="A">Turma A</option>
-                  <option value="B">Turma B</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="row mb-3" id="allergies-field" style="display:none;">
-              <div class="col-md-12">
-                <label class="form-label">Alergias / Observações de Saúde</label>
-                <textarea class="form-control" id="user-allergies" rows="2"></textarea>
-              </div>
-            </div>
-
-            <div class="row mb-3" id="junior-field" style="display:none;">
-              <div class="col-md-12">
-                <div class="form-check">
-                  <input class="form-check-input" type="checkbox" id="user-junior">
-                  <label class="form-check-label" for="user-junior">
-                    Secretaria Júnior (sem permissão para criar usuários)
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Senha (para criar login)</label>
-                <input type="password" class="form-control" id="user-password" minlength="6" placeholder="Mínimo 6 caracteres">
-                <small class="text-muted">Deixe vazio para não criar login agora</small>
-              </div>
-            </div>
-
-            <button class="btn btn-success" onclick="submitUserForm()">
-              💾 Cadastrar Usuário
-            </button>
+            <div class="row mb-3"><div class="col-md-6"><label class="form-label fw-bold">Nome Completo *</label><input type="text" class="form-control" id="user-name"></div>
+              <div class="col-md-6"><label class="form-label fw-bold">Email</label><input type="email" class="form-control" id="user-email"></div></div>
+            <div class="row mb-3"><div class="col-md-6"><label class="form-label">Data de Nascimento</label><input type="date" class="form-control" id="user-birth"></div>
+              <div class="col-md-6"><label class="form-label">Telefone</label><input type="text" class="form-control" id="user-phone"></div></div>
+            <div class="row mb-3" id="class-field" style="display:none;"><div class="col-md-6"><label class="form-label fw-bold">Turma *</label>
+              <select class="form-select" id="user-class"><option value="A">Turma A</option><option value="B">Turma B</option></select></div></div>
+            <div class="row mb-3" id="allergies-field" style="display:none;"><div class="col-12"><label class="form-label">Alergias</label><textarea class="form-control" id="user-allergies" rows="2"></textarea></div></div>
+            <div class="row mb-3" id="junior-field" style="display:none;"><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="user-junior"><label class="form-check-label" for="user-junior">Secretaria Júnior</label></div></div></div>
+            <div class="row mb-3"><div class="col-md-6"><label class="form-label fw-bold">Senha (opcional, cria login)</label><input type="password" class="form-control" id="user-password" minlength="6"></div></div>
+            <button class="btn btn-success" onclick="submitUserForm()">💾 Cadastrar</button>
           </div>
         </div>
       </div>
-
-      <div class="card shadow-sm">
-        <div class="card-header bg-info text-white">
-          <h5 class="mb-0">📋 Usuários Cadastrados</h5>
-        </div>
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark"><h5 class="mb-0">🔑 Adicionar Login (pessoa já cadastrada)</h5></div>
         <div class="card-body">
-          <div id="users-list">Carregando...</div>
+          <div class="row mb-3"><div class="col-md-5"><label class="form-label fw-bold">Pessoa</label><select class="form-select" id="login-person"><option value="">Carregando...</option></select></div>
+            <div class="col-md-3"><label class="form-label fw-bold">Email</label><input type="email" class="form-control" id="login-email"></div>
+            <div class="col-md-3"><label class="form-label fw-bold">Senha</label><input type="password" class="form-control" id="login-password" minlength="6"></div>
+            <div class="col-md-1 d-flex align-items-end"><button class="btn btn-warning w-100" onclick="submitLoginForm()">Criar</button></div></div>
         </div>
       </div>
-    `;
-
+      <div class="card shadow-sm"><div class="card-header bg-info text-white"><h5 class="mb-0">📋 Usuários Cadastrados</h5></div>
+        <div class="card-body"><div id="users-list">Carregando...</div></div></div>`;
     await loadUsersList();
+    await loadPeopleForLoginDropdown();
   };
 
   window.updateUserForm = () => {
     const type = document.getElementById('user-type').value;
-    const formFields = document.getElementById('user-form-fields');
-    const classField = document.getElementById('class-field');
-    const allergiesField = document.getElementById('allergies-field');
-    const juniorField = document.getElementById('junior-field');
-
-    if (!type) {
-      formFields.style.display = 'none';
-      return;
-    }
-
-    formFields.style.display = 'block';
-    classField.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
-    allergiesField.style.display = type === 'student' ? 'block' : 'none';
-    juniorField.style.display = type === 'secretary' ? 'block' : 'none';
+    document.getElementById('user-form-fields').style.display = type ? 'block' : 'none';
+    document.getElementById('class-field').style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
+    document.getElementById('allergies-field').style.display = type === 'student' ? 'block' : 'none';
+    document.getElementById('junior-field').style.display = type === 'secretary' ? 'block' : 'none';
   };
 
   window.submitUserForm = async () => {
     const type = document.getElementById('user-type').value;
     const name = document.getElementById('user-name').value.trim();
     const email = document.getElementById('user-email').value.trim();
-    const birthDate = document.getElementById('user-birth').value;
-    const phone = document.getElementById('user-phone').value.trim();
-    const class_ = document.getElementById('user-class').value;
-    const allergies = document.getElementById('user-allergies').value.trim();
-    const isJunior = document.getElementById('user-junior').checked;
     const password = document.getElementById('user-password').value;
-
-    if (!name || !email) {
-      showToast('Nome e email são obrigatórios.', 'warning');
-      return;
-    }
-
-    if (password && password.length < 6) {
-      showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
-      return;
-    }
-
+    if (!type || !name) return showToast('Tipo e nome são obrigatórios.', 'warning');
+    if (password && password.length < 6) return showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
     const data = {
-      name,
-      email,
-      birth_date: birthDate || null,
-      phone: phone || null,
+      name, email: email || null,
+      birth_date: document.getElementById('user-birth').value || null,
+      phone: document.getElementById('user-phone').value.trim() || null,
       role: type,
-      class_: (type === 'student' || type === 'teacher') ? class_ : null,
-      allergies: type === 'student' ? allergies : null,
-      is_junior: type === 'secretary' ? isJunior : false,
+      class_: (type === 'student' || type === 'teacher') ? document.getElementById('user-class').value : null,
+      allergies: type === 'student' ? document.getElementById('user-allergies').value.trim() : null,
+      is_junior: type === 'secretary' ? document.getElementById('user-junior').checked : false,
       senha: password || null
     };
-
     try {
-      const session = await CrecheNowStorage.getSession();
-      const response = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-person`, {
+      const session = await getSession();
+      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-person`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.token}`
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
         body: JSON.stringify(data)
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.detail || 'Erro ao criar usuário');
-      }
-
-      const result = await response.json();
-      showToast(result.message, 'success');
-
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.detail || 'Erro ao criar usuário');
+      showToast(out.message, 'success');
       document.getElementById('user-type').value = '';
       document.getElementById('user-form-fields').style.display = 'none';
-      document.getElementById('user-name').value = '';
-      document.getElementById('user-email').value = '';
-      document.getElementById('user-birth').value = '';
-      document.getElementById('user-phone').value = '';
-      document.getElementById('user-password').value = '';
-
       await loadUsersList();
-    } catch (error) {
-      showToast(error.message, 'danger');
-    }
+      await loadPeopleForLoginDropdown();
+    } catch (e) { showToast(e.message, 'danger'); }
+  };
+
+  window.submitLoginForm = async () => {
+    const personId = document.getElementById('login-person').value;
+    const email = document.getElementById('login-email').value.trim();
+    const senha = document.getElementById('login-password').value;
+    if (!personId || !email || senha.length < 6) return showToast('Preencha pessoa, email e senha (mín. 6).', 'warning');
+    try {
+      const session = await getSession();
+      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
+        body: JSON.stringify({ person_id: +personId, email, senha })
+      });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.detail || 'Erro ao criar login');
+      showToast(out.message, 'success');
+      document.getElementById('login-email').value = '';
+      document.getElementById('login-password').value = '';
+      await loadUsersList();
+      await loadPeopleForLoginDropdown();
+    } catch (e) { showToast(e.message, 'danger'); }
+  };
+
+  const loadPeopleForLoginDropdown = async () => {
+    const select = el('login-person');
+    if (!select) return;
+    try {
+      const session = await getSession();
+      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/people-without-login`, { headers: { 'Authorization': `Bearer ${session.token}` } });
+      if (!res.ok) throw new Error('Falha ao carregar');
+      const people = await res.json();
+      const labels = { parent: 'Responsável', teacher: 'Professor', secretary: 'Secretaria' };
+      select.innerHTML = '<option value="">Selecione...</option>' + (people.length ? people.map(p => `<option value="${p.id}">${esc(p.name)} (${labels[p.type]}${p.class_ ? ' — Turma ' + esc(p.class_) : ''})</option>`).join('') : '<option value="">Todos já têm login</option>');
+    } catch { select.innerHTML = '<option value="">Erro ao carregar</option>'; }
   };
 
   const loadUsersList = async () => {
-    const listContainer = document.getElementById('users-list');
+    const listContainer = el('users-list');
     if (!listContainer) return;
-
     try {
-      const session = await CrecheNowStorage.getSession();
-      const response = await fetch(`${CrecheNowConfig.API_BASE}/people/`, {
-        headers: { 'Authorization': `Bearer ${session.token}` }
-      });
-
-      if (!response.ok) throw new Error('Erro ao carregar usuários');
-
-      const users = await response.json();
-
-      if (users.length === 0) {
-        listContainer.innerHTML = '<p class="text-muted">Nenhum usuário cadastrado.</p>';
-        return;
-      }
-
-      listContainer.innerHTML = `
-        <div class="table-responsive">
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Email</th>
-                <th>Tipo</th>
-                <th>Turma</th>
-                <th>Login</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${users.map(u => `
-                <tr>
-                  <td>${u.name}</td>
-                  <td>${u.email || '—'}</td>
-                  <td><span class="badge bg-${u.type === 'student' ? 'primary' : u.type === 'teacher' ? 'warning' : u.type === 'parent' ? 'success' : 'info'}">${u.type}</span></td>
-                  <td>${u.class_ || '—'}</td>
-                  <td>${u.email ? '✅' : '❌'}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    } catch (error) {
-      listContainer.innerHTML = '<p class="text-danger">Erro ao carregar usuários.</p>';
-    }
+      const users = await store.getPeople();
+      if (!users.length) { listContainer.innerHTML = '<p class="text-muted">Nenhum usuário cadastrado.</p>'; return; }
+      const labels = { student: 'Aluno', parent: 'Responsável', teacher: 'Professor', secretary: 'Secretaria' };
+      const colors = { student: 'primary', parent: 'success', teacher: 'warning', secretary: 'info' };
+      listContainer.innerHTML = `<div class="table-responsive"><table class="table table-sm">
+        <thead><tr><th>Nome</th><th>Email</th><th>Tipo</th><th>Turma</th><th>Login</th></tr></thead>
+        <tbody>${users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email || '—')}</td>
+          <td><span class="badge bg-${colors[u.type] || 'secondary'}">${labels[u.type] || u.type}</span></td>
+          <td>${esc(u.class_ || '—')}</td><td>${u.email ? '✅' : '❌'}</td></tr>`).join('')}</tbody></table></div>`;
+    } catch (e) { listContainer.innerHTML = `<p class="text-danger">Erro: ${esc(e.message)}</p>`; }
   };
 
   const ACTIONS = {
@@ -843,7 +723,7 @@ const CrecheNowNotifications = (() => {
       const s = await getSession();
       if (!sel.value || !msg) return showToast('Preencha todos os campos.', 'warning');
       const r = await store.getPerson(+sel.value);
-      await store.addMessage({ thread_id: 't_' + Date.now(), from_person_id: s.personId, to_person_id: +sel.value, from_name: s.name, to_name: r?.name || '', from_role: s.role, to_role: r?.type || '', child_id: sel.options[sel.selectedIndex].dataset.child || null, message: msg });
+      await store.addMessage({ thread_id: 't_' + Date.now(), to_person_id: +sel.value, child_id: sel.options[sel.selectedIndex].dataset.child || null, message: msg });
       showToast('Recado enviado.');
       closeModal('messageFormModal');
       await updateInboxBadge();
@@ -854,29 +734,25 @@ const CrecheNowNotifications = (() => {
       const s = await getSession();
       const v = el('thread-reply').value.trim();
       if (!v) return showToast('Escreva sua resposta.', 'warning');
-      const to = await store.getPerson(+t.dataset.to);
-      await store.addMessage({ thread_id: t.dataset.thread, from_person_id: s.personId, to_person_id: +t.dataset.to, from_name: s.name, to_name: to?.name || '', from_role: s.role, to_role: to?.type || '', child_id: null, message: v });
+      await store.addMessage({ thread_id: t.dataset.thread, to_person_id: +t.dataset.to, message: v });
       showToast('Resposta enviada.');
       await openThread(t.dataset.thread);
     },
     'mark-read': async (t) => {
-      const s = await getSession();
-      await store.markAsRead(+t.dataset.itemId, s.personId);
+      await store.markAsRead(+t.dataset.itemId);
       await renderFeed(activeFilter());
       await renderInbox(activeTab());
       await updateInboxBadge();
     },
     'respond': async (t) => {
-      const s = await getSession();
-      await store.addNoticeResponse({ notice_id: +t.dataset.notice, person_id: s.personId, kind: 'yesno', value: t.dataset.value });
+      await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'yesno', value: t.dataset.value });
       showToast('Resposta enviada.');
       await renderFeed(activeFilter());
     },
     'respond-text': async (t) => {
-      const s = await getSession();
       const v = t.closest('.response-zone').querySelector('[data-role="response-text"]').value.trim();
       if (!v) return showToast('Escreva sua resposta.', 'warning');
-      await store.addNoticeResponse({ notice_id: +t.dataset.notice, person_id: s.personId, kind: 'text', value: v });
+      await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'text', value: v });
       showToast('Resposta enviada.');
       await renderFeed(activeFilter());
     },
@@ -896,23 +772,22 @@ const CrecheNowNotifications = (() => {
     },
     'save-cardapio': async () => {
       const modal = el('cardapioEditorModal');
-      if ((modal.dataset.view || 'week') === 'year') { showToast('Use Semana ou Mês para salvar.', 'warning'); return; }
       const entries = Array.from(document.querySelectorAll('#cardapioEditorContainer [data-field="meal"][data-date]')).map(i => ({ date: i.dataset.date, meal: i.value.trim() }));
-      const dates = new Set(entries.map(e => e.date));
       const current = await store.getCardapio();
-      const filtered = current.filter(c => !dates.has(c.date));
-      const valid = entries.filter(e => e.meal);
-      for (const item of valid) {
-        await fetch(`${CrecheNowConfig.API_BASE}/cardapio/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${JSON.parse(localStorage.getItem('crechenow_session'))?.token}` },
-          body: JSON.stringify(item)
-        });
-      }
-      await renderCardapio();
-      await renderCalendarPreview();
-      showToast('Cardápio atualizado.');
-      closeModal('cardapioEditorModal');
+      try {
+        for (const e of entries) {
+          const existing = current.find(c => c.date === e.date);
+          if (e.meal) {
+            await store.upsertCardapio(e); // >>> via storage (backend faz upsert por data)
+          } else if (existing) {
+            await store.deleteCardapio(existing.id); // >>> remove o que ficou vazio
+          }
+        }
+        await renderCardapio();
+        await renderCalendarPreview();
+        showToast('Cardápio atualizado.');
+        closeModal('cardapioEditorModal');
+      } catch (e) { showToast('Erro ao salvar cardápio: ' + e.message, 'danger'); }
     },
     'open-school-calendar': async () => {
       const m = el('schoolCalendarModal');
@@ -921,8 +796,17 @@ const CrecheNowNotifications = (() => {
       await renderSchoolCalendarEditor();
       openModal('schoolCalendarModal');
     },
+    'save-school-days': async () => {
+      const days = Array.from(document.querySelectorAll('.school-day-check:checked')).map(c => +c.value);
+      await store.setSchoolCalendar({ school_days: days });
+      showToast('Dias padrão salvos.');
+      await renderSchoolCalendarEditor();
+      await renderAgenda();
+      await renderCardapio();
+      await renderCalendarPreview();
+    },
     'toggle-school-day': async (t) => {
-      const current = store.isSchoolDay(t.dataset.date);
+      const current = store.isSchoolDaySync(t.dataset.date);
       await store.setSchoolCalendarOverride(t.dataset.date, !current);
       await renderSchoolCalendarEditor();
       await renderAgenda();
@@ -956,37 +840,28 @@ const CrecheNowNotifications = (() => {
         class_: s.class, date: r.dataset.date, time: r.querySelector('[data-field="time"]').value,
         title: r.querySelector('[data-field="title"]').value.trim(), icon: r.querySelector('.agenda-icon-btn').textContent.trim()
       })).filter(a => a.title);
-      await store.setAgendaWeek(s.class, week, items);
-      await renderAgenda();
-      await renderCalendarPreview();
-      showToast('Agenda da semana salva.');
-      closeModal('agendaEditorModal');
+      try {
+        await store.setAgendaWeek(s.class, week, items);
+        await renderAgenda();
+        await renderCalendarPreview();
+        showToast('Agenda da semana salva.');
+        closeModal('agendaEditorModal');
+      } catch (e) { showToast('Erro ao salvar agenda: ' + e.message, 'danger'); }
     },
     'remove-agenda': async (t) => {
-      const s = await getSession();
-      const all = await store.getAgenda();
-      const filtered = all.filter(a => !(a.date === t.dataset.date && a.class === s.class));
-      for (const item of filtered) {
-        await fetch(`${CrecheNowConfig.API_BASE}/agenda/${item.id}`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${JSON.parse(localStorage.getItem('crechenow_session'))?.token}` }
-        });
+      // >>> BUG CORREGIDO: antes isso DELETAVA TODA a agenda exceto a linha clicada.
+      // Agora só limpa a linha; o "Salvar Agenda" persiste a remoção.
+      const row = document.querySelector(`#agendaEditorContainer .editor-item[data-date="${t.dataset.date}"]`);
+      if (row) {
+        row.querySelector('[data-field="title"]').value = '';
+        row.querySelector('.agenda-icon-btn').textContent = '📌';
       }
-      await renderAgendaEditor();
-      await renderAgenda();
-      await renderCalendarPreview();
-      showToast('Atividade removida.');
+      showToast('Linha limpa. Clique em "Salvar Agenda da Semana" para confirmar.');
     },
-    'pick-icon': async (t) => {
-      const s = await getSession();
-      const all = await store.getAgenda();
-      const i = all.findIndex(a => a.date === t.dataset.date && a.class === s.class);
-      if (i !== -1) all[i].icon = t.dataset.icon;
-      else all.push({ class_: s.class, date: t.dataset.date, icon: t.dataset.icon, title: '', time: '08:00' });
-      await store.setAgenda(all);
-      await renderAgendaEditor();
-      await renderAgenda();
-      await renderCalendarPreview();
+    'cycle-icon': (t) => {
+      const span = t;
+      const idx = ICONS.indexOf(span.textContent.trim());
+      span.textContent = ICONS[(idx + 1) % ICONS.length];
     },
     'open-student-view': (t) => openStudentView(+t.dataset.id),
     'print-day': (t) => showToast('Funcionalidade em desenvolvimento.', 'warning'),
@@ -995,11 +870,13 @@ const CrecheNowNotifications = (() => {
       const title = el('nf-title').value.trim();
       const body = el('nf-body').value.trim();
       if (!title || !body) return showToast('Preencha título e mensagem.', 'warning');
-      await store.addNotification({ title, body, type: el('nf-type').value, target_class: el('nf-target').value, response_type: el('nf-response').value, date: `${el('nf-date').value}T${el('nf-time').value}:00` });
-      showToast('Comunicado enviado.');
-      await renderSent();
-      await renderFeed('all', 'staff-carousel-inner-notifs');
-      closeModal('noticeFormModal');
+      try {
+        await store.addNotification({ title, body, type: el('nf-type').value, target_class: el('nf-target').value, response_type: el('nf-response').value, date: `${el('nf-date').value}T${el('nf-time').value}:00` });
+        showToast('Comunicado enviado.');
+        await renderSent();
+        await renderFeed('all', 'staff-carousel-inner-notifs');
+        closeModal('noticeFormModal');
+      } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
     },
     'open-responses': (t) => openResponsesModal(+t.dataset.id),
     'open-add-person': () => { renderPersonCreateForm('student'); openModal('personCreateModal'); },
@@ -1007,26 +884,18 @@ const CrecheNowNotifications = (() => {
       const type = el('pc-type').value;
       const name = el('pc-name').value.trim();
       if (!name) return showToast('Informe o nome.', 'warning');
-      const base = { name, birth_date: el('pc-birth').value, phone: el('pc-phone').value.trim(), email: el('pc-email').value.trim() };
-      if (type === 'student') {
-        base.class_ = el('pc-class').value;
-        base.allergies = el('pc-allergies').value.trim();
-        await store.addPerson({ ...base, type });
-      } else if (type === 'parent') {
-        await store.addPerson({ ...base, type });
-      } else if (type === 'teacher') {
-        base.class_ = el('pc-class').value;
-        await store.addPerson({ ...base, type });
-      } else if (type === 'secretary') {
-        base.is_junior = el('pc-junior').checked;
-        await store.addPerson({ ...base, type });
-      }
-      showToast('Cadastro realizado.');
-      closeModal('personCreateModal');
-      await renderStudentManagement();
-      await renderTeachersList();
-      await renderParentsList();
-      await renderPermissionsList();
+      const base = { name, type, birth_date: el('pc-birth').value || null, phone: el('pc-phone').value.trim() || null, email: el('pc-email').value.trim() || null };
+      if (type === 'student') { base.class_ = el('pc-class').value; base.allergies = el('pc-allergies').value.trim(); }
+      if (type === 'teacher') base.class_ = el('pc-class').value;
+      if (type === 'secretary') base.is_junior = el('pc-junior').checked;
+      try {
+        await store.addPerson(base); // >>> agora existe POST /people/ genérico no backend
+        showToast('Cadastro realizado.');
+        closeModal('personCreateModal');
+        await renderStudentManagement();
+        await renderTeachersList();
+        await renderParentsList();
+      } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
     },
     'open-student': (t) => openStudentDetail(+t.dataset.id),
     'save-student': async () => {
@@ -1056,7 +925,6 @@ const CrecheNowNotifications = (() => {
       await renderStudentManagement();
       await renderTeachersList();
       await renderParentsList();
-      await renderPermissionsList();
     },
     'delete-person': async () => {
       const id = +el('pe-id').value;
@@ -1067,7 +935,6 @@ const CrecheNowNotifications = (() => {
       await renderStudentManagement();
       await renderTeachersList();
       await renderParentsList();
-      await renderPermissionsList();
     },
     'open-my-data': renderMyData,
     'export-my-data': async () => {
@@ -1092,10 +959,8 @@ const CrecheNowNotifications = (() => {
       openModal('personEditModal');
     },
     'save-access': async (t) => {
-      const role = t.dataset.role;
-      const level = el('access-level').value;
-      await store.setCalendarAccess(role, level);
-      showToast(`Permissão de ${role === 'parent' ? 'pais' : 'professores'} atualizada.`);
+      await store.setCalendarAccess(t.dataset.role, el('access-level').value);
+      showToast('Permissão atualizada.');
       closeModal('personEditModal');
       await renderPermissionsList();
     },
@@ -1157,6 +1022,11 @@ const CrecheNowNotifications = (() => {
       staffTab.classList.add('active');
       document.querySelectorAll('.staff-tab-panel').forEach(p => p.classList.add('d-none'));
       document.querySelector(`.staff-tab-panel[data-staff-panel="${staffTab.dataset.staffTab}"]`).classList.remove('d-none');
+      const panel = staffTab.dataset.staffTab;
+      if (panel === 'students') renderStudentManagement();
+      if (panel === 'parents') renderParentsList();
+      if (panel === 'teachers') renderTeachersList();
+      if (panel === 'permissions') renderPermissionsList();
       return;
     }
     const inboxTab = e.target.closest('[data-inbox-tab]');
@@ -1184,23 +1054,20 @@ const CrecheNowNotifications = (() => {
   const initRole = async (s) => {
     resetCache();
     currentSession = s;
+    await store.ensureCalendar(); // >>> carrega o calendário UMA vez (era 1 request por dia!)
 
-    if (s.role === 'secretary' && !s.isJunior) {
-      await renderUserManagement();
-    }
+    if (s.role === 'secretary' && !s.isJunior) await renderUserManagement();
 
     if (s.role === 'parent') {
       const p = await store.getPerson(s.personId);
-      const kids = (p?.linkedStudentIds || []).map(id => store.getPerson(id)).filter(Boolean);
+      const students = await store.getStudents();
+      const kids = students.filter(st => (p?.linkedStudentIds || []).includes(st.id)); // >>> Promise.all não precisa mais
       const sel = el('childSelect');
       const render = async (kidId) => { await renderRoutineForParent(kidId); await renderAgenda(); };
       if (sel && kids.length) {
         sel.innerHTML = kids.map(k => `<option value="${k.id}">${esc(k.name)} — Turma ${esc(k.class_)}</option>`).join('');
         sel.addEventListener('change', () => render(+sel.value));
         render(+sel.value);
-      } else {
-        const any = (await store.getStudents())[0];
-        if (any) render(any.person_id);
       }
       await renderFeed();
       await renderCardapio();
@@ -1223,16 +1090,8 @@ const CrecheNowNotifications = (() => {
   };
 
   return {
-    init: () => {
-      document.addEventListener('click', handleClick);
-    },
-    initRole,
-    startTutorialIfFirstRun,
-    showToast,
-    renderFeed,
-    renderAgenda,
-    renderCardapio,
-    renderCalendarPreview,
-    renderCalendarView
+    init: () => { document.addEventListener('click', handleClick); },
+    initRole, startTutorialIfFirstRun, showToast,
+    renderFeed, renderAgenda, renderCardapio, renderCalendarPreview, renderCalendarView
   };
 })();
