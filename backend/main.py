@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, HTTPException, Request, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from jose import jwt, JWTError
@@ -29,7 +29,6 @@ app.include_router(messages.router)
 app.include_router(setup.router)
 
 def verify_token_from_cookie(request: Request):
-    """Verifica token do cookie"""
     token = request.cookies.get("admin_token")
     if not token:
         return None
@@ -69,11 +68,7 @@ def docs_login_page():
     """)
 
 @app.post("/docs-login")
-def docs_login_submit(request: Request, db: Session = Depends(get_db)):
-    form = dict(request.form())
-    email = form.get("email")
-    senha = form.get("senha")
-    
+def docs_login_submit(email: str = Form(...), senha: str = Form(...), db: Session = Depends(get_db)):
     login_obj = db.query(Login).filter(Login.email == email).first()
     if not login_obj or not verify_password(senha, login_obj.hashed_password):
         return HTMLResponse(content="""
