@@ -593,17 +593,20 @@ const CrecheNowNotifications = (() => {
     if (!container) return;
 
     container.innerHTML = `
+      <!-- ABA: CADASTRAR PESSOA -->
       <div class="card shadow-sm mb-4">
         <div class="card-header bg-primary text-white">
-          <h5 class="mb-0">👥 Cadastro de Usuários</h5>
+          <h5 class="mb-0">👤 Cadastrar Pessoa</h5>
         </div>
         <div class="card-body">
+          <p class="text-muted small">Registre uma pessoa no sistema. O login será criado separadamente (exceto para alunos, que não acessam o sistema).</p>
+          
           <div class="row mb-3">
-            <div class="col-md-3">
-              <label class="form-label fw-bold">Tipo de Usuário</label>
-              <select class="form-select" id="user-type">
+            <div class="col-md-4">
+              <label class="form-label fw-bold">Tipo *</label>
+              <select class="form-select" id="person-type">
                 <option value="">Selecione...</option>
-                <option value="student">Aluno</option>
+                <option value="student">Aluno (não terá login)</option>
                 <option value="parent">Responsável</option>
                 <option value="teacher">Professor</option>
                 <option value="secretary">Secretaria</option>
@@ -611,88 +614,120 @@ const CrecheNowNotifications = (() => {
             </div>
           </div>
 
-          <div id="user-form-fields" style="display:none;">
+          <div id="person-form-fields" style="display:none;">
             <div class="row mb-3">
               <div class="col-md-6">
                 <label class="form-label fw-bold">Nome Completo *</label>
-                <input type="text" class="form-control" id="user-name" required>
+                <input type="text" class="form-control" id="person-name" required>
               </div>
               <div class="col-md-6">
-                <label class="form-label fw-bold">Email *</label>
-                <input type="email" class="form-control" id="user-email" required>
+                <label class="form-label">Telefone</label>
+                <input type="text" class="form-control" id="person-phone" placeholder="(00) 00000-0000">
               </div>
             </div>
 
             <div class="row mb-3">
               <div class="col-md-6">
                 <label class="form-label">Data de Nascimento</label>
-                <input type="date" class="form-control" id="user-birth">
+                <input type="date" class="form-control" id="person-birth">
               </div>
-              <div class="col-md-6">
-                <label class="form-label">Telefone</label>
-                <input type="text" class="form-control" id="user-phone" placeholder="(00) 00000-0000">
-              </div>
-            </div>
-
-            <div class="row mb-3" id="class-field" style="display:none;">
-              <div class="col-md-6">
+              <div class="col-md-6" id="person-class-container" style="display:none;">
                 <label class="form-label fw-bold">Turma *</label>
-                <select class="form-select" id="user-class">
+                <select class="form-select" id="person-class">
                   <option value="A">Turma A</option>
                   <option value="B">Turma B</option>
                 </select>
               </div>
             </div>
 
-            <div class="row mb-3" id="allergies-field" style="display:none;">
+            <div class="row mb-3" id="person-allergies-container" style="display:none;">
               <div class="col-md-12">
                 <label class="form-label">Alergias / Observações de Saúde</label>
-                <textarea class="form-control" id="user-allergies" rows="2"></textarea>
+                <textarea class="form-control" id="person-allergies" rows="2"></textarea>
               </div>
             </div>
 
-            <div class="row mb-3" id="junior-field" style="display:none;">
+            <div class="row mb-3" id="person-junior-container" style="display:none;">
               <div class="col-md-12">
                 <div class="form-check">
-                  <input class="form-check-input" type="checkbox" id="user-junior">
-                  <label class="form-check-label" for="user-junior">
-                    Secretaria Júnior (sem permissão para criar usuários)
+                  <input class="form-check-input" type="checkbox" id="person-junior">
+                  <label class="form-check-label" for="person-junior">
+                    Secretaria Júnior (sem permissão para criar pessoas/logins)
                   </label>
                 </div>
               </div>
             </div>
 
-            <div class="row mb-3">
-              <div class="col-md-6">
-                <label class="form-label fw-bold">Senha (para criar login)</label>
-                <input type="password" class="form-control" id="user-password" minlength="6" placeholder="Mínimo 6 caracteres">
-                <small class="text-muted">Deixe vazio para não criar login agora</small>
-              </div>
-            </div>
-
-            <button type="button" class="btn btn-success" id="submit-user-btn">
-              💾 Cadastrar Usuário
+            <button type="button" class="btn btn-success" id="submit-person-btn">
+              💾 Cadastrar Pessoa
             </button>
           </div>
         </div>
       </div>
 
-      <div class="card shadow-sm">
-        <div class="card-header bg-info text-white">
-          <h5 class="mb-0">📋 Usuários Cadastrados</h5>
+      <!-- ABA: CRIAR LOGIN -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-warning text-dark">
+          <h5 class="mb-0">🔑 Criar Login</h5>
         </div>
         <div class="card-body">
-          <div id="users-list">Carregando...</div>
+          <p class="text-muted small">Vincule uma conta de acesso a uma pessoa já cadastrada. Alunos não podem ter login.</p>
+          
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Pessoa *</label>
+              <select class="form-select" id="login-person">
+                <option value="">Carregando...</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Email de Login *</label>
+              <input type="email" class="form-control" id="login-email" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-bold">Senha *</label>
+              <input type="password" class="form-control" id="login-password" minlength="6" required>
+              <small class="text-muted">Mínimo 6 caracteres</small>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-warning" id="submit-login-btn">
+            🔐 Criar Login
+          </button>
+        </div>
+      </div>
+
+      <!-- LISTA: PESSOAS CADASTRADAS -->
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">📋 Pessoas Cadastradas</h5>
+        </div>
+        <div class="card-body">
+          <div id="people-list">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- LISTA: LOGINS EXISTENTES -->
+      <div class="card shadow-sm">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="mb-0">🔑 Logins do Sistema</h5>
+        </div>
+        <div class="card-body">
+          <div id="logins-list">Carregando...</div>
         </div>
       </div>
     `;
 
-    el('user-type').addEventListener('change', () => {
-      const type = el('user-type').value;
-      const formFields = el('user-form-fields');
-      const classField = el('class-field');
-      const allergiesField = el('allergies-field');
-      const juniorField = el('junior-field');
+    // Event listeners
+    el('person-type').addEventListener('change', () => {
+      const type = el('person-type').value;
+      const formFields = el('person-form-fields');
+      const classContainer = el('person-class-container');
+      const allergiesContainer = el('person-allergies-container');
+      const juniorContainer = el('person-junior-container');
 
       if (!type) {
         formFields.style.display = 'none';
@@ -700,57 +735,51 @@ const CrecheNowNotifications = (() => {
       }
 
       formFields.style.display = 'block';
-      classField.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
-      allergiesField.style.display = type === 'student' ? 'block' : 'none';
-      juniorField.style.display = type === 'secretary' ? 'block' : 'none';
+      classContainer.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
+      allergiesContainer.style.display = type === 'student' ? 'block' : 'none';
+      juniorContainer.style.display = type === 'secretary' ? 'block' : 'none';
     });
 
-    el('submit-user-btn').addEventListener('click', submitUserForm);
+    el('submit-person-btn').addEventListener('click', submitPersonForm);
+    el('submit-login-btn').addEventListener('click', submitLoginForm);
 
-    await loadUsersList();
+    await loadPeopleList();
+    await loadLoginsList();
+    await loadPeopleWithoutLogin();
   };
 
-  const submitUserForm = async () => {
-    const type = el('user-type').value;
-    const name = el('user-name').value.trim();
-    const email = el('user-email').value.trim();
-    const birthDate = el('user-birth').value;
-    const phone = el('user-phone').value.trim();
-    const class_ = el('user-class').value;
-    const allergies = el('user-allergies').value.trim();
-    const isJunior = el('user-junior').checked;
-    const password = el('user-password').value;
+  const submitPersonForm = async () => {
+    const type = el('person-type').value;
+    const name = el('person-name').value.trim();
+    const phone = el('person-phone').value.trim();
+    const birthDate = el('person-birth').value;
+    const class_ = el('person-class').value;
+    const allergies = el('person-allergies').value.trim();
+    const isJunior = el('person-junior').checked;
 
     if (!type) {
-      showToast('Selecione o tipo de usuário.', 'warning');
+      showToast('Selecione o tipo de pessoa.', 'warning');
       return;
     }
 
-    if (!name || !email) {
-      showToast('Nome e email são obrigatórios.', 'warning');
+    if (!name) {
+      showToast('Nome é obrigatório.', 'warning');
       return;
     }
 
     if ((type === 'student' || type === 'teacher') && !class_) {
-      showToast('Turma é obrigatória para alunos e professores.', 'warning');
-      return;
-    }
-
-    if (password && password.length < 6) {
-      showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
+      showToast('Turma é obrigatória.', 'warning');
       return;
     }
 
     const data = {
       name,
-      email,
-      birth_date: birthDate || null,
       phone: phone || null,
+      birth_date: birthDate || null,
       role: type,
       class_: (type === 'student' || type === 'teacher') ? class_ : null,
-      allergies: type === 'student' ? allergies : null,
-      is_junior: type === 'secretary' ? isJunior : false,
-      senha: password || null
+      allergies: type === 'student' ? (allergies || null) : null,
+      is_junior: type === 'secretary' ? isJunior : false
     };
 
     try {
@@ -766,30 +795,88 @@ const CrecheNowNotifications = (() => {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.detail || 'Erro ao criar usuário');
+        throw new Error(error.detail || 'Erro ao cadastrar pessoa');
       }
 
       const result = await response.json();
       showToast(result.message, 'success');
 
-      el('user-type').value = '';
-      el('user-form-fields').style.display = 'none';
-      el('user-name').value = '';
-      el('user-email').value = '';
-      el('user-birth').value = '';
-      el('user-phone').value = '';
-      el('user-password').value = '';
-      el('user-allergies').value = '';
-      el('user-junior').checked = false;
+      // Limpa formulário
+      el('person-type').value = '';
+      el('person-form-fields').style.display = 'none';
+      el('person-name').value = '';
+      el('person-phone').value = '';
+      el('person-birth').value = '';
+      el('person-allergies').value = '';
+      el('person-junior').checked = false;
 
-      await loadUsersList();
+      await loadPeopleList();
+      await loadPeopleWithoutLogin();
     } catch (error) {
       showToast(error.message, 'danger');
     }
   };
 
-  const loadUsersList = async () => {
-    const listContainer = el('users-list');
+  const submitLoginForm = async () => {
+    const personId = el('login-person').value;
+    const email = el('login-email').value.trim();
+    const password = el('login-password').value;
+
+    if (!personId) {
+      showToast('Selecione uma pessoa.', 'warning');
+      return;
+    }
+
+    if (!email) {
+      showToast('Email é obrigatório.', 'warning');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
+      return;
+    }
+
+    const data = {
+      person_id: +personId,
+      email,
+      senha: password
+    };
+
+    try {
+      const session = await CrecheNowStorage.getSession();
+      const response = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.token}`
+        },
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Erro ao criar login');
+      }
+
+      const result = await response.json();
+      showToast(result.message, 'success');
+
+      // Limpa formulário
+      el('login-person').value = '';
+      el('login-email').value = '';
+      el('login-password').value = '';
+
+      await loadPeopleList();
+      await loadLoginsList();
+      await loadPeopleWithoutLogin();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  };
+
+  const loadPeopleList = async () => {
+    const listContainer = el('people-list');
     if (!listContainer) return;
 
     try {
@@ -798,12 +885,12 @@ const CrecheNowNotifications = (() => {
         headers: { 'Authorization': `Bearer ${session.token}` }
       });
 
-      if (!response.ok) throw new Error('Erro ao carregar usuários');
+      if (!response.ok) throw new Error('Erro ao carregar pessoas');
 
-      const users = await response.json();
+      const people = await response.json();
 
-      if (users.length === 0) {
-        listContainer.innerHTML = '<p class="text-muted">Nenhum usuário cadastrado.</p>';
+      if (people.length === 0) {
+        listContainer.innerHTML = '<p class="text-muted">Nenhuma pessoa cadastrada.</p>';
         return;
       }
 
@@ -827,20 +914,18 @@ const CrecheNowNotifications = (() => {
             <thead class="table-light">
               <tr>
                 <th>Nome</th>
-                <th>Email</th>
                 <th>Tipo</th>
                 <th>Turma</th>
-                <th>Login</th>
+                <th>Telefone</th>
               </tr>
             </thead>
             <tbody>
-              ${users.map(u => `
+              ${people.map(p => `
                 <tr>
-                  <td>${esc(u.name)}</td>
-                  <td>${esc(u.email || '—')}</td>
-                  <td><span class="badge bg-${typeColors[u.type] || 'secondary'}">${typeLabels[u.type] || u.type}</span></td>
-                  <td>${esc(u.class_ || '—')}</td>
-                  <td>${u.email ? '✅' : '❌'}</td>
+                  <td>${esc(p.name)}</td>
+                  <td><span class="badge bg-${typeColors[p.type] || 'secondary'}">${typeLabels[p.type] || p.type}</span></td>
+                  <td>${esc(p.class_ || '—')}</td>
+                  <td>${esc(p.phone || '—')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -848,7 +933,100 @@ const CrecheNowNotifications = (() => {
         </div>
       `;
     } catch (error) {
-      listContainer.innerHTML = `<p class="text-danger">Erro ao carregar usuários: ${esc(error.message)}</p>`;
+      listContainer.innerHTML = `<p class="text-danger">Erro ao carregar pessoas: ${esc(error.message)}</p>`;
+    }
+  };
+
+  const loadLoginsList = async () => {
+    const listContainer = el('logins-list');
+    if (!listContainer) return;
+
+    try {
+      const session = await CrecheNowStorage.getSession();
+      const response = await fetch(`${CrecheNowConfig.API_BASE}/setup/logins`, {
+        headers: { 'Authorization': `Bearer ${session.token}` }
+      });
+
+      if (!response.ok) throw new Error('Erro ao carregar logins');
+
+      const logins = await response.json();
+
+      if (logins.length === 0) {
+        listContainer.innerHTML = '<p class="text-muted">Nenhum login cadastrado.</p>';
+        return;
+      }
+
+      const roleLabels = {
+        parent: 'Responsável',
+        teacher: 'Professor',
+        secretary: 'Secretaria'
+      };
+
+      const roleColors = {
+        parent: 'success',
+        teacher: 'warning',
+        secretary: 'info'
+      };
+
+      listContainer.innerHTML = `
+        <div class="table-responsive">
+          <table class="table table-sm table-hover">
+            <thead class="table-light">
+              <tr>
+                <th>Pessoa</th>
+                <th>Email</th>
+                <th>Perfil</th>
+                <th>Nível</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logins.map(l => `
+                <tr>
+                  <td>${esc(l.person_name)}</td>
+                  <td>${esc(l.email)}</td>
+                  <td><span class="badge bg-${roleColors[l.role] || 'secondary'}">${roleLabels[l.role] || l.role}</span></td>
+                  <td>${l.is_junior ? '<span class="badge bg-secondary">Júnior</span>' : '<span class="badge bg-dark">Pleno</span>'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (error) {
+      listContainer.innerHTML = `<p class="text-danger">Erro ao carregar logins: ${esc(error.message)}</p>`;
+    }
+  };
+
+  const loadPeopleWithoutLogin = async () => {
+    const select = el('login-person');
+    if (!select) return;
+
+    try {
+      const session = await CrecheNowStorage.getSession();
+      const response = await fetch(`${CrecheNowConfig.API_BASE}/setup/people-without-login`, {
+        headers: { 'Authorization': `Bearer ${session.token}` }
+      });
+
+      if (!response.ok) throw new Error('Erro ao carregar pessoas');
+
+      const people = await response.json();
+      const available = people.filter(p => !p.has_login);
+
+      if (available.length === 0) {
+        select.innerHTML = '<option value="">Todas as pessoas já têm login</option>';
+        return;
+      }
+
+      const typeLabels = {
+        parent: 'Responsável',
+        teacher: 'Professor',
+        secretary: 'Secretaria'
+      };
+
+      select.innerHTML = '<option value="">Selecione uma pessoa...</option>' +
+        available.map(p => `<option value="${p.id}">${esc(p.name)} (${typeLabels[p.type] || p.type}${p.class_ ? ` - Turma ${esc(p.class_)}` : ''})</option>`).join('');
+    } catch (error) {
+      select.innerHTML = `<option value="">Erro ao carregar</option>`;
     }
   };
 
@@ -1157,6 +1335,7 @@ const CrecheNowNotifications = (() => {
     resetCache();
     currentSession = s;
 
+    // Renderiza interface de cadastro para secretários plenos
     if (s.role === 'secretary' && !s.isJunior) {
       await renderUserManagement();
     }
