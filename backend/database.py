@@ -7,7 +7,17 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL não configurada")
 
-engine = create_engine(DATABASE_URL)
+connect_args = {}
+if "neon" in DATABASE_URL or "sslmode" not in DATABASE_URL:
+    connect_args["sslmode"] = "require"
+
+engine = create_engine(
+    DATABASE_URL,
+    pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=10,
+    connect_args=connect_args,
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
