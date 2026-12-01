@@ -84,7 +84,6 @@ def create_login(request: CreateLoginRequest, db: Session = Depends(get_db), cur
     if db.query(Login).filter(Login.person_id == request.person_id).first():
         raise HTTPException(status_code=400, detail="Esta pessoa já possui login")
     
-    # Determina o role e bloqueia alunos
     role = None
     is_junior = False
     if db.query(Student).filter(Student.person_id == person.id).first():
