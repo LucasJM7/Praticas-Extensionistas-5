@@ -5,6 +5,7 @@ window.CrecheNowConfig = (() => {
 
   return {
     BASE_PATH: location.pathname.replace(/[^/]*$/, ''),
+    API_BASE: 'https://crechenow-api.onrender.com/api',
     SESSION_TTL_HOURS: 12,
     NOTICE_TYPES: ['Eventos', 'Avisos', 'Bilhetes'],
     RESPONSE_TYPES: ['Mensagem escrita', 'Sim/Não'],
