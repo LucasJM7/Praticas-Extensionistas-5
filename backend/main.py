@@ -28,7 +28,21 @@ app.include_router(calendar.router)
 app.include_router(messages.router)
 app.include_router(setup.router)
 
-# Página de login para acessar o docs
+def verify_token_from_cookie(request: Request):
+    """Verifica token do cookie"""
+    token = request.cookies.get("admin_token")
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+        person_id = payload.get("sub")
+        role = payload.get("role")
+        if not person_id or role != "secretary":
+            return None
+        return {"person_id": person_id, "role": role}
+    except JWTError:
+        return None
+
 @app.get("/docs-login")
 def docs_login_page():
     return HTMLResponse(content="""
@@ -41,7 +55,6 @@ def docs_login_page():
             input { width: 100%; padding: 10px; margin: 10px 0; box-sizing: border-box; }
             button { width: 100%; padding: 10px; background: #2a66b4; color: white; border: none; cursor: pointer; }
             button:hover { background: #1d4a8a; }
-            .error { color: red; margin: 10px 0; }
         </style>
     </head>
     <body>
@@ -88,23 +101,18 @@ def docs_login_submit(request: Request, db: Session = Depends(get_db)):
         """)
     
     token = create_access_token({"sub": person.id, "role": login_obj.role})
-    return RedirectResponse(url=f"/docs?token={token}", status_code=302)
+    
+    response = RedirectResponse(url="/docs", status_code=302)
+    response.set_cookie(key="admin_token", value=token, httponly=True, max_age=3600)
+    return response
 
 @app.get("/docs")
-def admin_docs(token: str = None):
-    if not token:
+def admin_docs(request: Request):
+    auth = verify_token_from_cookie(request)
+    if not auth:
         return RedirectResponse(url="/docs-login", status_code=302)
     
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        person_id = payload.get("sub")
-        role = payload.get("role")
-        if not person_id or role != "secretary":
-            return RedirectResponse(url="/docs-login", status_code=302)
-    except JWTError:
-        return RedirectResponse(url="/docs-login", status_code=302)
-    
-    return HTMLResponse(content=f"""
+    return HTMLResponse(content="""
     <!DOCTYPE html>
     <html>
     <head>
@@ -115,29 +123,27 @@ def admin_docs(token: str = None):
         <div id="swagger-ui"></div>
         <script src="https://unpkg.com/swagger-ui-dist@4/swagger-ui-bundle.js"></script>
         <script>
-        SwaggerUIBundle({{
-            url: "/openapi.json?token={token}",
+        const ui = SwaggerUIBundle({
+            url: "/openapi.json",
             dom_id: '#swagger-ui',
-        }})
+            requestInterceptor: (req) => {
+                const token = document.cookie.split(';').find(c => c.trim().startsWith('admin_token='));
+                if (token) {
+                    req.headers.Authorization = 'Bearer ' + token.split('=')[1];
+                }
+                return req;
+            }
+        });
         </script>
     </body>
     </html>
     """)
 
 @app.get("/openapi.json")
-def admin_openapi(token: str = None):
-    if not token:
-        raise HTTPException(status_code=401, detail="Token não fornecido")
-    
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
-        person_id = payload.get("sub")
-        role = payload.get("role")
-        if not person_id or role != "secretary":
-            raise HTTPException(status_code=403, detail="Acesso restrito")
-    except JWTError:
-        raise HTTPException(status_code=401, detail="Token inválido")
-    
+def admin_openapi(request: Request):
+    auth = verify_token_from_cookie(request)
+    if not auth:
+        raise HTTPException(status_code=401, detail="Não autenticado")
     return app.openapi()
 
 @app.get("/")
