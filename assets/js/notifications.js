@@ -599,6 +599,242 @@ const CrecheNowNotifications = (() => {
     openModal('studentDetailModal');
   };
 
+  const renderUserManagement = async () => {
+    const container = el('user-management-container');
+    if (!container) return;
+
+    container.innerHTML = `
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white">
+          <h5 class="mb-0">👥 Cadastro de Usuários</h5>
+        </div>
+        <div class="card-body">
+          <div class="row mb-3">
+            <div class="col-md-3">
+              <label class="form-label fw-bold">Tipo de Usuário</label>
+              <select class="form-select" id="user-type" onchange="updateUserForm()">
+                <option value="">Selecione...</option>
+                <option value="student">Aluno</option>
+                <option value="parent">Responsável</option>
+                <option value="teacher">Professor</option>
+                <option value="secretary">Secretaria</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="user-form-fields" style="display:none;">
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Nome Completo *</label>
+                <input type="text" class="form-control" id="user-name" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Email *</label>
+                <input type="email" class="form-control" id="user-email" required>
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label">Data de Nascimento</label>
+                <input type="date" class="form-control" id="user-birth">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label">Telefone</label>
+                <input type="text" class="form-control" id="user-phone" placeholder="(00) 00000-0000">
+              </div>
+            </div>
+
+            <div class="row mb-3" id="class-field" style="display:none;">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Turma *</label>
+                <select class="form-select" id="user-class">
+                  <option value="A">Turma A</option>
+                  <option value="B">Turma B</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="row mb-3" id="allergies-field" style="display:none;">
+              <div class="col-md-12">
+                <label class="form-label">Alergias / Observações de Saúde</label>
+                <textarea class="form-control" id="user-allergies" rows="2"></textarea>
+              </div>
+            </div>
+
+            <div class="row mb-3" id="junior-field" style="display:none;">
+              <div class="col-md-12">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="user-junior">
+                  <label class="form-check-label" for="user-junior">
+                    Secretaria Júnior (sem permissão para criar usuários)
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-bold">Senha (para criar login)</label>
+                <input type="password" class="form-control" id="user-password" minlength="6" placeholder="Mínimo 6 caracteres">
+                <small class="text-muted">Deixe vazio para não criar login agora</small>
+              </div>
+            </div>
+
+            <button class="btn btn-success" onclick="submitUserForm()">
+              💾 Cadastrar Usuário
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+          <h5 class="mb-0">📋 Usuários Cadastrados</h5>
+        </div>
+        <div class="card-body">
+          <div id="users-list">Carregando...</div>
+        </div>
+      </div>
+    `;
+
+    await loadUsersList();
+  };
+
+  window.updateUserForm = () => {
+    const type = document.getElementById('user-type').value;
+    const formFields = document.getElementById('user-form-fields');
+    const classField = document.getElementById('class-field');
+    const allergiesField = document.getElementById('allergies-field');
+    const juniorField = document.getElementById('junior-field');
+
+    if (!type) {
+      formFields.style.display = 'none';
+      return;
+    }
+
+    formFields.style.display = 'block';
+    classField.style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
+    allergiesField.style.display = type === 'student' ? 'block' : 'none';
+    juniorField.style.display = type === 'secretary' ? 'block' : 'none';
+  };
+
+  window.submitUserForm = async () => {
+    const type = document.getElementById('user-type').value;
+    const name = document.getElementById('user-name').value.trim();
+    const email = document.getElementById('user-email').value.trim();
+    const birthDate = document.getElementById('user-birth').value;
+    const phone = document.getElementById('user-phone').value.trim();
+    const class_ = document.getElementById('user-class').value;
+    const allergies = document.getElementById('user-allergies').value.trim();
+    const isJunior = document.getElementById('user-junior').checked;
+    const password = document.getElementById('user-password').value;
+
+    if (!name || !email) {
+      showToast('Nome e email são obrigatórios.', 'warning');
+      return;
+    }
+
+    if (password && password.length < 6) {
+      showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
+      return;
+    }
+
+    const data = {
+      name,
+      email,
+      birth_date: birthDate || null,
+      phone: phone || null,
+      role: type,
+      class_: (type === 'student' || type === 'teacher') ? class_ : null,
+      allergies: type === 'student' ? allergies : null,
+      is_junior: type === 'secretary' ? isJunior : false,
+      senha: password || null
+    };
+
+    try {
+      const session = await CrecheNowStorage.getSession();
+      const response = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-person`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.token}`
+        },
+        body: JSON.stringify(data)
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.detail || 'Erro ao criar usuário');
+      }
+
+      const result = await response.json();
+      showToast(result.message, 'success');
+
+      document.getElementById('user-type').value = '';
+      document.getElementById('user-form-fields').style.display = 'none';
+      document.getElementById('user-name').value = '';
+      document.getElementById('user-email').value = '';
+      document.getElementById('user-birth').value = '';
+      document.getElementById('user-phone').value = '';
+      document.getElementById('user-password').value = '';
+
+      await loadUsersList();
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
+  };
+
+  const loadUsersList = async () => {
+    const listContainer = document.getElementById('users-list');
+    if (!listContainer) return;
+
+    try {
+      const session = await CrecheNowStorage.getSession();
+      const response = await fetch(`${CrecheNowConfig.API_BASE}/people/`, {
+        headers: { 'Authorization': `Bearer ${session.token}` }
+      });
+
+      if (!response.ok) throw new Error('Erro ao carregar usuários');
+
+      const users = await response.json();
+
+      if (users.length === 0) {
+        listContainer.innerHTML = '<p class="text-muted">Nenhum usuário cadastrado.</p>';
+        return;
+      }
+
+      listContainer.innerHTML = `
+        <div class="table-responsive">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Email</th>
+                <th>Tipo</th>
+                <th>Turma</th>
+                <th>Login</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users.map(u => `
+                <tr>
+                  <td>${u.name}</td>
+                  <td>${u.email || '—'}</td>
+                  <td><span class="badge bg-${u.type === 'student' ? 'primary' : u.type === 'teacher' ? 'warning' : u.type === 'parent' ? 'success' : 'info'}">${u.type}</span></td>
+                  <td>${u.class_ || '—'}</td>
+                  <td>${u.email ? '✅' : '❌'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    } catch (error) {
+      listContainer.innerHTML = '<p class="text-danger">Erro ao carregar usuários.</p>';
+    }
+  };
+
   const ACTIONS = {
     'open-msg': async () => { await renderMessageForm(); openModal('messageFormModal'); },
     'send-message': async () => {
@@ -945,27 +1181,45 @@ const CrecheNowNotifications = (() => {
     if (act) { e.preventDefault(); act(btn); }
   };
 
-  const addDocsButton = (s) => {
-    if (s.role !== 'secretary' || s.isJunior) return;
-    const existing = document.getElementById('admin-docs-btn');
-    if (existing) return;
+  const initRole = async (s) => {
+    resetCache();
+    currentSession = s;
 
-    const btn = document.createElement('button');
-    btn.id = 'admin-docs-btn';
-    btn.className = 'btn btn-sm btn-outline-info m-2';
-    btn.textContent = '📚 Documentação da API';
-    btn.title = 'Acessar Swagger UI para testar endpoints';
-    btn.onclick = () => {
-      const token = JSON.parse(localStorage.getItem('crechenow_session'))?.token;
-      if (!token) {
-        showToast('Token expirado. Faça login novamente.', 'warning');
-        return;
+    if (s.role === 'secretary' && !s.isJunior) {
+      await renderUserManagement();
+    }
+
+    if (s.role === 'parent') {
+      const p = await store.getPerson(s.personId);
+      const kids = (p?.linkedStudentIds || []).map(id => store.getPerson(id)).filter(Boolean);
+      const sel = el('childSelect');
+      const render = async (kidId) => { await renderRoutineForParent(kidId); await renderAgenda(); };
+      if (sel && kids.length) {
+        sel.innerHTML = kids.map(k => `<option value="${k.id}">${esc(k.name)} — Turma ${esc(k.class_)}</option>`).join('');
+        sel.addEventListener('change', () => render(+sel.value));
+        render(+sel.value);
+      } else {
+        const any = (await store.getStudents())[0];
+        if (any) render(any.person_id);
       }
-      window.open(`https://crechenow-api.onrender.com/docs?token=${token}`, '_blank');
-    };
-
-    const header = document.querySelector('.dashboard-header') || document.querySelector('nav') || document.body;
-    header.appendChild(btn);
+      await renderFeed();
+      await renderCardapio();
+      await renderCalendarPreview();
+      await updateInboxBadge();
+    } else if (s.role === 'teacher') {
+      el('teacherClassDisplay').textContent = s.class || '';
+      await renderFeed();
+      await renderTeacherDashboard();
+      await renderAgenda();
+      await renderCardapio();
+      await renderCalendarPreview();
+      await updateInboxBadge();
+    } else if (s.role === 'secretary') {
+      await renderSent();
+      await renderFeed('all', 'staff-carousel-inner-notifs');
+      await renderCalendarPreview();
+      await updateInboxBadge();
+    }
   };
 
   return {
