@@ -27,7 +27,7 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
         if teacher:
             class_ = teacher.class_
     
-    token = create_access_token({"sub": person.id, "role": login_obj.role})
+    token = create_access_token({"sub": str(person.id), "role": login_obj.role})
     
     return LoginResponse(
         token=token,
