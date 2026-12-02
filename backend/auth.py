@@ -36,7 +36,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
         print(f"[AUTH] Token recebido: {token[:50]}...")  # LOG
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         print(f"[AUTH] Payload decodificado: {payload}")  # LOG
-        person_id: int = payload.get("sub")
+        person_id: int = int(payload.get("sub"))
         if person_id is None:
             print(f"[AUTH] person_id é None no payload")  # LOG
             raise HTTPException(status_code=401, detail="Token inválido")
