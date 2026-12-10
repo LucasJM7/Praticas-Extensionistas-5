@@ -14,6 +14,35 @@ const CrecheNowNotifications = (() => {
 
   const getSession = async () => { if (!currentSession) currentSession = await store.getSession(); return currentSession; };
 
+  const ALL_PERMS = ['can_create_people', 'can_edit_menu', 'can_edit_calendar',
+    'can_send_notices', 'can_edit_agenda', 'can_manage_logins', 'can_manage_permissions'];
+  const PERM_LABELS = {
+    can_create_people: '🧑‍🤝‍🧑 Cadastrar pessoas',
+    can_edit_menu: '🍽️ Editar cardápio',
+    can_edit_calendar: '📅 Editar calendário/eventos',
+    can_send_notices: '📢 Enviar comunicados',
+    can_edit_agenda: '📝 Editar agenda',
+    can_manage_logins: '🔑 Criar logins',
+    can_manage_permissions: '⚙️ Gerenciar permissões',
+  };
+  const hasPermission = (perm) => {
+    const s = currentSession || store.get('crechenow_session');
+    if (!s) return false;
+    if (s.role !== 'secretary') return true;
+    const perms = s.permissions;
+    if (!perms) return true;
+    return perms[perm] !== false;
+  };
+  const ACTION_PERMS = {
+    'open-cardapio-editor': 'can_edit_menu',
+    'open-school-calendar': 'can_edit_calendar',
+    'open-notice': 'can_send_notices',
+    'open-agenda-editor': 'can_edit_agenda',
+    'open-staff-management': 'can_create_people',
+    'open-login-management': 'can_manage_logins',
+    'open-permissions-management': 'can_manage_permissions',
+  };
+
   const getMyClasses = async () => {
     if (currentClasses !== null) return currentClasses;
     const s = await getSession();
@@ -93,10 +122,10 @@ const CrecheNowNotifications = (() => {
     const cls = await getMyClasses();
     const week = utils.getWeekDates();
     const allAgenda = await store.getAgenda();
-    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class)); // >>> corrigido: era a.class === cls (array!)
+    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class));
     const events = await store.getEvents();
     const chips = week.map(d => {
-      const on = store.isSchoolDaySync(d); // >>> corrigido: era async sem await
+      const on = store.isSchoolDaySync(d);
       const ag = on ? agenda.find(a => a.date === d) : null;
       const ev = events.find(e => e.date === d);
       return `<div class="cal-chip ${on ? '' : 'off'}"><div class="chip-day">${WEEKDAYS[utils.getWeekdayIndex(d)]} ${+d.slice(8)}</div>
@@ -150,7 +179,7 @@ const CrecheNowNotifications = (() => {
     const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
     const cls = await getMyClasses();
     const allAgenda = await store.getAgenda();
-    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class)); // >>> includes
+    const agenda = allAgenda.filter(a => !cls || cls.includes(a.class));
     const events = await store.getEvents();
     const allCardapio = await store.getCardapio();
     const dates = mode === 'year'
@@ -159,7 +188,7 @@ const CrecheNowNotifications = (() => {
     const cells = [];
     for (const d of dates) {
       const dt = utils.parseISO(d);
-      const on = store.isSchoolDaySync(d); // >>> sync
+      const on = store.isSchoolDaySync(d);
       const ag = on ? agenda.filter(a => a.date === d) : [];
       const ca = on ? allCardapio.filter(c => c.date === d && c.meal) : [];
       const ev = events.filter(x => x.date === d);
@@ -175,9 +204,8 @@ const CrecheNowNotifications = (() => {
     }
     body.innerHTML = cells.join('');
     const header = el('calendarViewHeader');
-    const allowed = MODES;
     header.innerHTML = `<button class="btn btn-sm btn-outline-secondary" data-action="cal-prev">‹</button>
-      <div class="btn-group btn-group-sm">${allowed.map(m => `<button class="btn btn-outline-primary cal-mode-btn ${mode === m ? 'active' : ''}" data-action="cal-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>
+      <div class="btn-group btn-group-sm">${MODES.map(m => `<button class="btn btn-outline-primary cal-mode-btn ${mode === m ? 'active' : ''}" data-action="cal-view" data-view="${m}">${MODE_LABEL[m]}</button>`).join('')}</div>
       <button class="btn btn-sm btn-outline-secondary" data-action="cal-next">›</button>`;
   };
 
@@ -187,9 +215,9 @@ const CrecheNowNotifications = (() => {
     const cls = await getMyClasses();
     const week = utils.getWeekDates();
     const allAgenda = await store.getAgenda();
-    const weekAgenda = allAgenda.filter(a => (!cls || cls.includes(a.class)) && week.includes(a.date)); // >>> includes
+    const weekAgenda = allAgenda.filter(a => (!cls || cls.includes(a.class)) && week.includes(a.date));
     const byDate = {};
-    weekAgenda.forEach(a => { (byDate[a.date] = byDate[a.date] || []).push(a); }); // >>> aceita múltiplas atividades/dia
+    weekAgenda.forEach(a => { (byDate[a.date] = byDate[a.date] || []).push(a); });
     const items = week.map(d => {
       const wd = WEEKDAYS_LONG[utils.getWeekdayIndex(d)];
       const dl = utils.formatDateBR(d);
@@ -425,30 +453,19 @@ const CrecheNowNotifications = (() => {
     t.innerHTML = l.length ? l.map(p => `<tr data-action="open-person" data-id="${p.person_id}" style="cursor:pointer"><td class="small">${esc(p.name)}</td><td class="small">${esc((p.students || []).map(s => s.name).filter(Boolean).join(', ') || '—')}</td></tr>`).join('') : '<tr><td colspan="2" class="text-center text-muted py-3 small">Nenhum responsável.</td></tr>';
   };
 
-  const renderPermissionsList = async () => {
-    const t = el('permissions-list');
+  const renderStaffList = async () => {
+    const t = el('staff-list');
     if (!t) return;
-    const cal = await store.getSchoolCalendar(); // >>> já vem objeto; sem JSON.parse
-    t.innerHTML = `
-      <tr><td class="small fw-bold" colspan="3">📅 Permissões do Calendário</td></tr>
-      <tr><td class="small">Calendário - Pais podem ver até</td><td><span class="badge bg-info">${MODE_LABEL[cal.access_parent || 'year']}</span></td>
-        <td><button class="btn btn-sm btn-outline-primary" data-action="edit-access" data-role="parent">Alterar</button></td></tr>
-      <tr><td class="small">Calendário - Professores podem ver até</td><td><span class="badge bg-info">${MODE_LABEL[cal.access_teacher || 'year']}</span></td>
-        <td><button class="btn btn-sm btn-outline-primary" data-action="edit-access" data-role="teacher">Alterar</button></td></tr>`;
-  };
-
-  const renderPersonCreateForm = type => {
-    const c = el('personCreateBody');
-    if (!c) return;
-    let html = `<input type="hidden" id="pc-type" value="${type}"><div class="mb-3"><label class="form-label small fw-bold">Nome Completo</label><input type="text" class="form-control" id="pc-name"></div>
-      <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Nascimento</label><input type="date" class="form-control" id="pc-birth"></div>
-      <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Telefone</label><input type="text" class="form-control" id="pc-phone"></div></div>
-      <div class="mb-3"><label class="form-label small fw-bold">E-mail</label><input type="email" class="form-control" id="pc-email"></div>`;
-    if (type === 'student') html += `<div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Turma</label><select class="form-select" id="pc-class"><option value="A">A</option><option value="B">B</option></select></div>
-      <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Alergias</label><input type="text" class="form-control" id="pc-allergies"></div></div>`;
-    else if (type === 'teacher') html += `<div class="mb-3"><label class="form-label small fw-bold">Turma que leciona</label><select class="form-select" id="pc-class"><option value="A">A</option><option value="B">B</option></select></div>`;
-    else if (type === 'secretary') html += `<div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="pc-junior"><label class="form-check-label small" for="pc-junior">Secretaria Júnior</label></div>`;
-    c.innerHTML = html + `<button type="button" class="btn btn-success w-100" data-action="create-person">Cadastrar</button>`;
+    const people = await store.getPeople();
+    const secs = people.filter(p => p.type === 'secretary');
+    t.innerHTML = secs.length ? secs.map(s => {
+      const granted = ALL_PERMS.filter(p => (s.permissions || {})[p] !== false);
+      const icons = granted.map(p => PERM_LABELS[p].split(' ')[0]).join(' ');
+      return `<tr data-action="open-permissions-for" data-id="${s.id}" style="cursor:pointer">
+        <td class="small">${esc(s.name)}${s.is_junior ? ' <span class="badge bg-secondary">Restrito</span>' : ''}</td>
+        <td class="small">${esc(s.email || '—')}</td>
+        <td title="${esc(granted.map(p => PERM_LABELS[p]).join(', ') || 'Nenhuma')}">${esc(icons || '🚫')}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="text-center text-muted py-3 small">Nenhum funcionário.</td></tr>';
   };
 
   const renderPersonEdit = async (id) => {
@@ -489,7 +506,7 @@ const CrecheNowNotifications = (() => {
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="agenda-week-prev">‹</button>
       <strong class="small">Semana de ${utils.formatDateBR(week[0])} a ${utils.formatDateBR(week[5])}</strong>
       <button type="button" class="btn btn-sm btn-outline-secondary" data-action="agenda-week-next">›</button></div>`;
-    week.forEach((d, i) => {
+    week.forEach((d) => {
       const wd = WEEKDAYS[utils.getWeekdayIndex(d)];
       if (!store.isSchoolDaySync(d)) {
         html += `<div class="editor-item disabled-row"><input type="date" class="form-control form-control-sm" value="${d}" disabled style="width:140px"><span class="small text-muted">Sem aula (${wd})</span></div>`;
@@ -516,7 +533,7 @@ const CrecheNowNotifications = (() => {
     allCardapio.forEach(c => byDate[c.date] = c);
     let html = navBar('cd', view, ref, MODES.filter(m => m !== 'year'));
     const dates = view === 'month' ? utils.getMonthDates(ref.getFullYear(), ref.getMonth()) : utils.getWeekDates(utils.mondayOf(ref));
-    html += `<strong class="d-block small mb-2">${view === 'month' ? `${WEEKDAYS_LONG[0]}s de ${ref.getFullYear()}/${ref.getMonth() + 1}` : `Semana de ${utils.formatDateBR(dates[0])} a ${utils.formatDateBR(dates[dates.length - 1])}`}</strong>`;
+    html += `<strong class="d-block small mb-2">${view === 'month' ? `Mês de ${ref.getMonth() + 1}/${ref.getFullYear()}` : `Semana de ${utils.formatDateBR(dates[0])} a ${utils.formatDateBR(dates[dates.length - 1])}`}</strong>`;
     dates.forEach(d => {
       const wd = WEEKDAYS[utils.getWeekdayIndex(d)];
       if (!store.isSchoolDaySync(d)) return;
@@ -535,7 +552,7 @@ const CrecheNowNotifications = (() => {
     const ref = utils.parseISO(modal.dataset.ref || utils.todayISO());
     const cal = await store.getSchoolCalendar();
     const events = await store.getEvents();
-    const schoolDays = cal.school_days || [1, 2, 3, 4, 5]; // >>> sem JSON.parse (backend já decodifica)
+    const schoolDays = cal.school_days || [1, 2, 3, 4, 5];
     let html = `<div class="mb-2"><small class="fw-bold">Dias padrão da semana:</small><div class="d-flex flex-wrap gap-2 mt-1">` +
       WEEKDAYS_LONG.map((label, idx) => `<div class="form-check form-check-inline"><input class="form-check-input school-day-check" type="checkbox" value="${idx}" id="sc-day-${idx}" ${schoolDays.includes(idx) ? 'checked' : ''}><label class="form-check-label small" for="sc-day-${idx}">${WEEKDAYS[idx]}</label></div>`).join('') +
       `<button type="button" class="btn btn-sm btn-outline-success" data-action="save-school-days">Salvar dias padrão</button></div></div>` + navBar('sc', view, ref, MODES.filter(m => m !== 'year'));
@@ -580,139 +597,182 @@ const CrecheNowNotifications = (() => {
     openModal('studentDetailModal');
   };
 
-  const renderUserManagement = async () => {
-    const container = el('user-management-container');
+  const renderStaffManagement = () => {
+    const body = el('staffManagementBody');
+    if (!body) return;
+    body.innerHTML = `
+      <div class="row g-3 mb-4">
+        <div class="col-md-4"><button class="btn btn-outline-primary w-100 p-3" data-action="quick-create" data-type="student">
+          <div style="font-size:2rem">👶</div><strong class="d-block">Criança</strong><small class="text-muted">Aluno da creche</small></button></div>
+        <div class="col-md-4"><button class="btn btn-outline-success w-100 p-3" data-action="quick-create" data-type="parent">
+          <div style="font-size:2rem">👨‍👩‍👧</div><strong class="d-block">Responsável</strong><small class="text-muted">Pai, mãe ou tutor</small></button></div>
+        <div class="col-md-4"><button class="btn btn-outline-warning w-100 p-3" data-action="quick-create" data-type="staff">
+          <div style="font-size:2rem">👩‍🏫</div><strong class="d-block">Funcionário</strong><small class="text-muted">Professor ou secretaria</small></button></div>
+      </div>
+      <div id="quick-create-form"></div>`;
+  };
+
+  const renderQuickCreateForm = (type) => {
+    const container = el('quick-create-form');
     if (!container) return;
-    container.innerHTML = `
-      <div class="card shadow-sm mb-4">
-        <div class="card-header bg-primary text-white"><h5 class="mb-0">👥 Cadastro de Pessoas</h5></div>
-        <div class="card-body">
-          <div class="row mb-3"><div class="col-md-3">
-            <label class="form-label fw-bold">Tipo de Usuário</label>
-            <select class="form-select" id="user-type" onchange="updateUserForm()">
-              <option value="">Selecione...</option><option value="student">Aluno</option>
-              <option value="parent">Responsável</option><option value="teacher">Professor</option><option value="secretary">Secretaria</option>
-            </select></div></div>
-          <div id="user-form-fields" style="display:none;">
-            <div class="row mb-3"><div class="col-md-6"><label class="form-label fw-bold">Nome Completo *</label><input type="text" class="form-control" id="user-name"></div>
-              <div class="col-md-6"><label class="form-label fw-bold">Email</label><input type="email" class="form-control" id="user-email"></div></div>
-            <div class="row mb-3"><div class="col-md-6"><label class="form-label">Data de Nascimento</label><input type="date" class="form-control" id="user-birth"></div>
-              <div class="col-md-6"><label class="form-label">Telefone</label><input type="text" class="form-control" id="user-phone"></div></div>
-            <div class="row mb-3" id="class-field" style="display:none;"><div class="col-md-6"><label class="form-label fw-bold">Turma *</label>
-              <select class="form-select" id="user-class"><option value="A">Turma A</option><option value="B">Turma B</option></select></div></div>
-            <div class="row mb-3" id="allergies-field" style="display:none;"><div class="col-12"><label class="form-label">Alergias</label><textarea class="form-control" id="user-allergies" rows="2"></textarea></div></div>
-            <div class="row mb-3" id="junior-field" style="display:none;"><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" id="user-junior"><label class="form-check-label" for="user-junior">Secretaria Júnior</label></div></div></div>
-            <div class="row mb-3"><div class="col-md-6"><label class="form-label fw-bold">Senha (opcional, cria login)</label><input type="password" class="form-control" id="user-password" minlength="6"></div></div>
-            <button class="btn btn-success" onclick="submitUserForm()">💾 Cadastrar</button>
-          </div>
-        </div>
-      </div>
-      <div class="card shadow-sm mb-4">
-        <div class="card-header bg-warning text-dark"><h5 class="mb-0">🔑 Adicionar Login (pessoa já cadastrada)</h5></div>
-        <div class="card-body">
-          <div class="row mb-3"><div class="col-md-5"><label class="form-label fw-bold">Pessoa</label><select class="form-select" id="login-person"><option value="">Carregando...</option></select></div>
-            <div class="col-md-3"><label class="form-label fw-bold">Email</label><input type="email" class="form-control" id="login-email"></div>
-            <div class="col-md-3"><label class="form-label fw-bold">Senha</label><input type="password" class="form-control" id="login-password" minlength="6"></div>
-            <div class="col-md-1 d-flex align-items-end"><button class="btn btn-warning w-100" onclick="submitLoginForm()">Criar</button></div></div>
-        </div>
-      </div>
-      <div class="card shadow-sm"><div class="card-header bg-info text-white"><h5 class="mb-0">📋 Usuários Cadastrados</h5></div>
-        <div class="card-body"><div id="users-list">Carregando...</div></div></div>`;
-    await loadUsersList();
-    await loadPeopleForLoginDropdown();
+    const labels = { student: '👶 Criança', parent: '👨‍👩‍👧 Responsável', staff: '👩‍🏫 Funcionário' };
+    let extra = '';
+    if (type === 'student') {
+      extra = `<div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Turma *</label>
+        <select class="form-select" id="qc-class"><option value="A">A</option><option value="B">B</option></select></div>
+        <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Alergias</label><input type="text" class="form-control" id="qc-allergies"></div></div>`;
+    } else if (type === 'staff') {
+      extra = `<div class="mb-3"><label class="form-label small fw-bold">Função *</label>
+        <select class="form-select" id="qc-role-sub"><option value="teacher">Professor</option><option value="secretary">Secretaria</option></select></div>
+        <div class="mb-3" id="qc-class-container"><label class="form-label small fw-bold">Turma *</label>
+        <select class="form-select" id="qc-class"><option value="A">A</option><option value="B">B</option></select></div>
+        <div class="form-check mb-3 d-none" id="qc-junior-container"><input class="form-check-input" type="checkbox" id="qc-is-junior">
+        <label class="form-check-label small" for="qc-is-junior">Acesso restrito (visualização — ajuste fino em "Gerenciar Permissões")</label></div>`;
+    }
+    container.innerHTML = `<div class="alert alert-info small py-2"><strong>${labels[type]}</strong></div>
+      <div class="mb-3"><label class="form-label small fw-bold">Nome Completo *</label><input type="text" class="form-control" id="qc-name"></div>
+      <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Nascimento</label><input type="date" class="form-control" id="qc-birth"></div>
+      <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Telefone</label><input type="text" class="form-control" id="qc-phone"></div></div>
+      <div class="mb-3"><label class="form-label small fw-bold">E-mail</label><input type="email" class="form-control" id="qc-email"><small class="text-muted">Opcional — depois crie o login em "Criar Login".</small></div>
+      ${extra}
+      <button type="button" class="btn btn-success w-100" data-action="submit-quick-create" data-type="${type}">💾 Salvar Cadastro</button>`;
+
+    const roleSub = el('qc-role-sub');
+    if (roleSub) roleSub.addEventListener('change', () => {
+      const isTeacher = roleSub.value === 'teacher';
+      el('qc-class-container').classList.toggle('d-none', !isTeacher);
+      el('qc-junior-container').classList.toggle('d-none', isTeacher);
+    });
   };
 
-  window.updateUserForm = () => {
-    const type = document.getElementById('user-type').value;
-    document.getElementById('user-form-fields').style.display = type ? 'block' : 'none';
-    document.getElementById('class-field').style.display = (type === 'student' || type === 'teacher') ? 'block' : 'none';
-    document.getElementById('allergies-field').style.display = type === 'student' ? 'block' : 'none';
-    document.getElementById('junior-field').style.display = type === 'secretary' ? 'block' : 'none';
+  const submitQuickCreate = async (btn) => {
+    const type = btn.dataset.type;
+    const name = el('qc-name').value.trim();
+    if (!name) return showToast('Nome é obrigatório.', 'warning');
+    let role = type, class_ = null, allergies = null, is_junior = false;
+    if (type === 'student') { class_ = el('qc-class').value; allergies = el('qc-allergies').value.trim() || null; }
+    else if (type === 'staff') {
+      role = el('qc-role-sub').value;
+      if (role === 'teacher') class_ = el('qc-class').value;
+      else is_junior = el('qc-is-junior').checked;
+    }
+    const data = { name, type: role, birth_date: el('qc-birth').value || null,
+      phone: el('qc-phone').value.trim() || null, email: el('qc-email').value.trim() || null,
+      class_, allergies, is_junior };
+    try {
+      await store.addPerson(data);
+      showToast('Cadastro realizado!', 'success');
+      closeModal('staffManagementModal');
+      await renderStudentManagement(); await renderParentsList(); await renderTeachersList(); await renderStaffList();
+    } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
   };
 
-  window.submitUserForm = async () => {
-    const type = document.getElementById('user-type').value;
-    const name = document.getElementById('user-name').value.trim();
-    const email = document.getElementById('user-email').value.trim();
-    const password = document.getElementById('user-password').value;
-    if (!type || !name) return showToast('Tipo e nome são obrigatórios.', 'warning');
-    if (password && password.length < 6) return showToast('Senha deve ter no mínimo 6 caracteres.', 'warning');
-    const data = {
-      name, email: email || null,
-      birth_date: document.getElementById('user-birth').value || null,
-      phone: document.getElementById('user-phone').value.trim() || null,
-      role: type,
-      class_: (type === 'student' || type === 'teacher') ? document.getElementById('user-class').value : null,
-      allergies: type === 'student' ? document.getElementById('user-allergies').value.trim() : null,
-      is_junior: type === 'secretary' ? document.getElementById('user-junior').checked : false,
-      senha: password || null
-    };
+  const renderLoginManagement = async () => {
+    const body = el('loginManagementBody');
+    if (!body) return;
+    body.innerHTML = '<div class="text-center text-muted py-4">Carregando pessoas elegíveis...</div>';
     try {
       const session = await getSession();
-      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-person`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
-        body: JSON.stringify(data)
-      });
-      const out = await res.json();
-      if (!res.ok) throw new Error(out.detail || 'Erro ao criar usuário');
-      showToast(out.message, 'success');
-      document.getElementById('user-type').value = '';
-      document.getElementById('user-form-fields').style.display = 'none';
-      await loadUsersList();
-      await loadPeopleForLoginDropdown();
-    } catch (e) { showToast(e.message, 'danger'); }
+      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/people-without-login`, { headers: { 'Authorization': `Bearer ${session.token}` } });
+      if (!res.ok) throw new Error((await res.json()).detail || 'Falha ao carregar');
+      const people = await res.json();
+      const labels = { parent: '👨‍👩‍👧 Responsável', teacher: '👩‍🏫 Professor', secretary: '🗂️ Secretaria' };
+      if (!people.length) {
+        body.innerHTML = '<div class="alert alert-info"><strong>Todas as pessoas elegíveis já possuem login.</strong><p class="small mb-0 mt-2">Cadastre alguém primeiro em "Realizar Cadastro".</p></div>';
+        return;
+      }
+      body.innerHTML = `
+        <div class="mb-3"><label class="form-label small fw-bold">Selecione a Pessoa *</label>
+        <select class="form-select" id="lm-person"><option value="">Escolha...</option>
+        ${people.map(p => `<option value="${p.id}">${esc(p.name)} — ${labels[p.type] || p.type}${p.class_ ? ` (Turma ${esc(p.class_)})` : ''}</option>`).join('')}</select></div>
+        <div class="mb-3"><label class="form-label small fw-bold">E-mail de Login *</label><input type="email" class="form-control" id="lm-email"></div>
+        <div class="mb-3"><label class="form-label small fw-bold">Senha *</label><input type="password" class="form-control" id="lm-password" minlength="6"><small class="text-muted">Mínimo 6 caracteres</small></div>
+        <button type="button" class="btn btn-warning w-100" data-action="submit-create-login">🔐 Criar Login</button>`;
+    } catch (e) { body.innerHTML = `<div class="alert alert-danger">Erro: ${esc(e.message)}</div>`; }
   };
 
-  window.submitLoginForm = async () => {
-    const personId = document.getElementById('login-person').value;
-    const email = document.getElementById('login-email').value.trim();
-    const senha = document.getElementById('login-password').value;
-    if (!personId || !email || senha.length < 6) return showToast('Preencha pessoa, email e senha (mín. 6).', 'warning');
+  const submitCreateLogin = async () => {
+    const personId = el('lm-person').value;
+    const email = el('lm-email').value.trim();
+    const senha = el('lm-password').value;
+    if (!personId || !email || senha.length < 6) return showToast('Preencha pessoa, e-mail e senha (mín. 6).', 'warning');
     try {
       const session = await getSession();
       const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/create-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
         body: JSON.stringify({ person_id: +personId, email, senha })
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.detail || 'Erro ao criar login');
       showToast(out.message, 'success');
-      document.getElementById('login-email').value = '';
-      document.getElementById('login-password').value = '';
-      await loadUsersList();
-      await loadPeopleForLoginDropdown();
+      closeModal('loginManagementModal');
+      await renderStaffList();
     } catch (e) { showToast(e.message, 'danger'); }
   };
 
-  const loadPeopleForLoginDropdown = async () => {
-    const select = el('login-person');
-    if (!select) return;
+  const renderPermissionsManagement = async (focusId = null) => {
+    const body = el('permissionsBody');
+    if (!body) return;
+    body.innerHTML = '<div class="text-center text-muted py-4">Carregando funcionários...</div>';
     try {
-      const session = await getSession();
-      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/people-without-login`, { headers: { 'Authorization': `Bearer ${session.token}` } });
-      if (!res.ok) throw new Error('Falha ao carregar');
-      const people = await res.json();
-      const labels = { parent: 'Responsável', teacher: 'Professor', secretary: 'Secretaria' };
-      select.innerHTML = '<option value="">Selecione...</option>' + (people.length ? people.map(p => `<option value="${p.id}">${esc(p.name)} (${labels[p.type]}${p.class_ ? ' — Turma ' + esc(p.class_) : ''})</option>`).join('') : '<option value="">Todos já têm login</option>');
-    } catch { select.innerHTML = '<option value="">Erro ao carregar</option>'; }
+      const people = await store.getPeople();
+      const secs = people.filter(p => p.type === 'secretary');
+      if (!secs.length) { body.innerHTML = '<div class="alert alert-info">Nenhum funcionário (secretaria) cadastrado.</div>'; return; }
+      body.innerHTML = `<div class="alert alert-warning small"><strong>⚠️</strong> Estas permissões valem para o perfil <strong>Secretaria</strong>. Professor e responsável têm permissões fixas do sistema.</div>` +
+        secs.map(sec => {
+          const perms = sec.permissions || {};
+          return `<div class="card mb-3 border" ${focusId && +focusId === sec.id ? 'id="perm-focus"' : ''}>
+            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+              <strong>${esc(sec.name)}</strong>
+              <small class="text-muted">${esc(sec.email || '—')}</small>
+            </div>
+            <div class="card-body">
+              <div class="row g-2">
+                ${ALL_PERMS.map(p => `<div class="col-md-6"><div class="form-check">
+                  <input class="form-check-input perm-check" type="checkbox" data-person-id="${sec.id}" data-perm="${p}"
+                    id="perm-${sec.id}-${p}" ${perms[p] !== false ? 'checked' : ''}>
+                  <label class="form-check-label small" for="perm-${sec.id}-${p}">${PERM_LABELS[p]}</label></div></div>`).join('')}
+              </div>
+              <button class="btn btn-sm btn-outline-primary mt-3" data-action="save-permissions" data-person-id="${sec.id}">💾 Salvar permissões</button>
+            </div></div>`;
+        }).join('');
+      if (focusId) el('perm-focus')?.scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { body.innerHTML = `<div class="alert alert-danger">Erro: ${esc(e.message)}</div>`; }
   };
 
-  const loadUsersList = async () => {
-    const listContainer = el('users-list');
-    if (!listContainer) return;
+  const savePermissions = async (btn) => {
+    const personId = +btn.dataset.personId;
+    const checks = document.querySelectorAll(`.perm-check[data-person-id="${personId}"]`);
+    const permissions = {};
+    checks.forEach(c => { permissions[c.dataset.perm] = c.checked; });
     try {
-      const users = await store.getPeople();
-      if (!users.length) { listContainer.innerHTML = '<p class="text-muted">Nenhum usuário cadastrado.</p>'; return; }
-      const labels = { student: 'Aluno', parent: 'Responsável', teacher: 'Professor', secretary: 'Secretaria' };
-      const colors = { student: 'primary', parent: 'success', teacher: 'warning', secretary: 'info' };
-      listContainer.innerHTML = `<div class="table-responsive"><table class="table table-sm">
-        <thead><tr><th>Nome</th><th>Email</th><th>Tipo</th><th>Turma</th><th>Login</th></tr></thead>
-        <tbody>${users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.email || '—')}</td>
-          <td><span class="badge bg-${colors[u.type] || 'secondary'}">${labels[u.type] || u.type}</span></td>
-          <td>${esc(u.class_ || '—')}</td><td>${u.email ? '✅' : '❌'}</td></tr>`).join('')}</tbody></table></div>`;
-    } catch (e) { listContainer.innerHTML = `<p class="text-danger">Erro: ${esc(e.message)}</p>`; }
+      const session = await getSession();
+      const res = await fetch(`${CrecheNowConfig.API_BASE}/setup/permissions/${personId}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session.token}` },
+        body: JSON.stringify({ permissions })
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || 'Erro ao salvar');
+      showToast('Permissões atualizadas!', 'success');
+      if (personId === session.personId) { session.permissions = permissions; await store.setSession(session); currentSession = session; applyPermissions(); }
+      await renderStaffList();
+    } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
+  };
+
+  const applyPermissions = () => {
+    const map = {
+      'open-cardapio-editor': 'can_edit_menu', 'open-school-calendar': 'can_edit_calendar',
+      'open-notice': 'can_send_notices', 'open-agenda-editor': 'can_edit_agenda',
+      'open-staff-management': 'can_create_people', 'open-login-management': 'can_manage_logins',
+      'open-permissions-management': 'can_manage_permissions',
+    };
+    document.querySelectorAll('[data-action]').forEach(b => {
+      const perm = map[b.dataset.action];
+      if (!perm) return;
+      const ok = hasPermission(perm);
+      b.disabled = !ok;
+      b.classList.toggle('opacity-50', !ok);
+      b.title = ok ? '' : 'Sem permissão';
+    });
   };
 
   const ACTIONS = {
@@ -771,17 +831,13 @@ const CrecheNowNotifications = (() => {
       openModal('cardapioEditorModal');
     },
     'save-cardapio': async () => {
-      const modal = el('cardapioEditorModal');
       const entries = Array.from(document.querySelectorAll('#cardapioEditorContainer [data-field="meal"][data-date]')).map(i => ({ date: i.dataset.date, meal: i.value.trim() }));
       const current = await store.getCardapio();
       try {
         for (const e of entries) {
           const existing = current.find(c => c.date === e.date);
-          if (e.meal) {
-            await store.upsertCardapio(e); // >>> via storage (backend faz upsert por data)
-          } else if (existing) {
-            await store.deleteCardapio(existing.id); // >>> remove o que ficou vazio
-          }
+          if (e.meal) await store.upsertCardapio(e);
+          else if (existing) await store.deleteCardapio(existing.id);
         }
         await renderCardapio();
         await renderCalendarPreview();
@@ -801,31 +857,25 @@ const CrecheNowNotifications = (() => {
       await store.setSchoolCalendar({ school_days: days });
       showToast('Dias padrão salvos.');
       await renderSchoolCalendarEditor();
-      await renderAgenda();
-      await renderCardapio();
-      await renderCalendarPreview();
+      await renderAgenda(); await renderCardapio(); await renderCalendarPreview();
     },
     'toggle-school-day': async (t) => {
       const current = store.isSchoolDaySync(t.dataset.date);
       await store.setSchoolCalendarOverride(t.dataset.date, !current);
       await renderSchoolCalendarEditor();
-      await renderAgenda();
-      await renderCardapio();
-      await renderCalendarPreview();
+      await renderAgenda(); await renderCardapio(); await renderCalendarPreview();
     },
     'add-event': async () => {
       const title = el('ev-title').value.trim();
       const date = el('ev-date').value;
       if (!title || !date) return showToast('Preencha título e data.', 'warning');
       await store.addEvent({ type: el('ev-type').value, date, title });
-      await renderSchoolCalendarEditor();
-      await renderCalendarPreview();
+      await renderSchoolCalendarEditor(); await renderCalendarPreview();
       showToast('Evento adicionado.');
     },
     'remove-event': async (t) => {
       await store.removeEvent(+t.dataset.id);
-      await renderSchoolCalendarEditor();
-      await renderCalendarPreview();
+      await renderSchoolCalendarEditor(); await renderCalendarPreview();
     },
     'open-agenda-editor': async () => {
       el('agendaEditorModal').dataset.week = utils.toISODate(utils.getWeekStart());
@@ -842,29 +892,22 @@ const CrecheNowNotifications = (() => {
       })).filter(a => a.title);
       try {
         await store.setAgendaWeek(s.class, week, items);
-        await renderAgenda();
-        await renderCalendarPreview();
+        await renderAgenda(); await renderCalendarPreview();
         showToast('Agenda da semana salva.');
         closeModal('agendaEditorModal');
       } catch (e) { showToast('Erro ao salvar agenda: ' + e.message, 'danger'); }
     },
     'remove-agenda': async (t) => {
-      // >>> BUG CORREGIDO: antes isso DELETAVA TODA a agenda exceto a linha clicada.
-      // Agora só limpa a linha; o "Salvar Agenda" persiste a remoção.
       const row = document.querySelector(`#agendaEditorContainer .editor-item[data-date="${t.dataset.date}"]`);
-      if (row) {
-        row.querySelector('[data-field="title"]').value = '';
-        row.querySelector('.agenda-icon-btn').textContent = '📌';
-      }
+      if (row) { row.querySelector('[data-field="title"]').value = ''; row.querySelector('.agenda-icon-btn').textContent = '📌'; }
       showToast('Linha limpa. Clique em "Salvar Agenda da Semana" para confirmar.');
     },
     'cycle-icon': (t) => {
-      const span = t;
-      const idx = ICONS.indexOf(span.textContent.trim());
-      span.textContent = ICONS[(idx + 1) % ICONS.length];
+      const idx = ICONS.indexOf(t.textContent.trim());
+      t.textContent = ICONS[(idx + 1) % ICONS.length];
     },
     'open-student-view': (t) => openStudentView(+t.dataset.id),
-    'print-day': (t) => showToast('Funcionalidade em desenvolvimento.', 'warning'),
+    'print-day': () => showToast('Funcionalidade em desenvolvimento.', 'warning'),
     'open-notice': () => { renderNoticeForm(); openModal('noticeFormModal'); },
     'send-notice': async () => {
       const title = el('nf-title').value.trim();
@@ -879,30 +922,21 @@ const CrecheNowNotifications = (() => {
       } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
     },
     'open-responses': (t) => openResponsesModal(+t.dataset.id),
-    'open-add-person': () => { renderPersonCreateForm('student'); openModal('personCreateModal'); },
-    'create-person': async () => {
-      const type = el('pc-type').value;
-      const name = el('pc-name').value.trim();
-      if (!name) return showToast('Informe o nome.', 'warning');
-      const base = { name, type, birth_date: el('pc-birth').value || null, phone: el('pc-phone').value.trim() || null, email: el('pc-email').value.trim() || null };
-      if (type === 'student') { base.class_ = el('pc-class').value; base.allergies = el('pc-allergies').value.trim(); }
-      if (type === 'teacher') base.class_ = el('pc-class').value;
-      if (type === 'secretary') base.is_junior = el('pc-junior').checked;
-      try {
-        await store.addPerson(base); // >>> agora existe POST /people/ genérico no backend
-        showToast('Cadastro realizado.');
-        closeModal('personCreateModal');
-        await renderStudentManagement();
-        await renderTeachersList();
-        await renderParentsList();
-      } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
-    },
+
+    'open-staff-management': () => { renderStaffManagement(); openModal('staffManagementModal'); },
+    'open-login-management': async () => { await renderLoginManagement(); openModal('loginManagementModal'); },
+    'open-permissions-management': async () => { await renderPermissionsManagement(); openModal('permissionsModal'); },
+    'open-permissions-for': async (t) => { await renderPermissionsManagement(t.dataset.id); openModal('permissionsModal'); },
+    'quick-create': (t) => renderQuickCreateForm(t.dataset.type),
+    'submit-quick-create': (t) => submitQuickCreate(t),
+    'submit-create-login': () => submitCreateLogin(),
+    'save-permissions': (t) => savePermissions(t),
+
     'open-student': (t) => openStudentDetail(+t.dataset.id),
     'save-student': async () => {
       const id = +el('sd-id').value;
       await store.updatePerson(id, { name: el('sd-name').value.trim(), birth_date: el('sd-birth').value, class_: el('sd-class').value, allergies: el('sd-allergies').value.trim() });
-      await renderStudentManagement();
-      await renderCalendarPreview();
+      await renderStudentManagement(); await renderCalendarPreview();
       showToast('Aluno atualizado.');
       closeModal('studentDetailModal');
     },
@@ -922,9 +956,7 @@ const CrecheNowNotifications = (() => {
       await store.updatePerson(id, patch);
       showToast('Cadastro atualizado.');
       closeModal('personEditModal');
-      await renderStudentManagement();
-      await renderTeachersList();
-      await renderParentsList();
+      await renderStudentManagement(); await renderTeachersList(); await renderParentsList(); await renderStaffList();
     },
     'delete-person': async () => {
       const id = +el('pe-id').value;
@@ -932,9 +964,7 @@ const CrecheNowNotifications = (() => {
       await store.removePerson(id);
       showToast('Cadastro excluído.');
       closeModal('personEditModal');
-      await renderStudentManagement();
-      await renderTeachersList();
-      await renderParentsList();
+      await renderStudentManagement(); await renderTeachersList(); await renderParentsList(); await renderStaffList();
     },
     'open-my-data': renderMyData,
     'export-my-data': async () => {
@@ -943,26 +973,8 @@ const CrecheNowNotifications = (() => {
       const blob = new Blob([JSON.stringify({ person: p }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'meus-dados.json';
-      a.click();
+      a.href = url; a.download = 'meus-dados.json'; a.click();
       URL.revokeObjectURL(url);
-    },
-    'edit-access': async (t) => {
-      const role = t.dataset.role;
-      const current = await store.getCalendarAccess(role);
-      const levels = ['week', 'month', 'year'];
-      const html = `<div class="mb-3"><label class="form-label small fw-bold">Nível máximo para ${role === 'parent' ? 'pais' : 'professores'}</label>
-        <select class="form-select" id="access-level">${levels.map(l => `<option value="${l}" ${l === current ? 'selected' : ''}>${MODE_LABEL[l]}</option>`).join('')}</select></div>
-        <button class="btn btn-success w-100" data-action="save-access" data-role="${role}">Salvar</button>`;
-      el('personEditBody').innerHTML = html;
-      openModal('personEditModal');
-    },
-    'save-access': async (t) => {
-      await store.setCalendarAccess(t.dataset.role, el('access-level').value);
-      showToast('Permissão atualizada.');
-      closeModal('personEditModal');
-      await renderPermissionsList();
     },
     'logout': () => CrecheNowAuth.logout(),
     'tutorial-skip': () => closeModal('tutorialModal'),
@@ -1021,12 +1033,12 @@ const CrecheNowNotifications = (() => {
       document.querySelectorAll('[data-staff-tab]').forEach(b => b.classList.remove('active'));
       staffTab.classList.add('active');
       document.querySelectorAll('.staff-tab-panel').forEach(p => p.classList.add('d-none'));
-      document.querySelector(`.staff-tab-panel[data-staff-panel="${staffTab.dataset.staffTab}"]`).classList.remove('d-none');
+      document.querySelector(`.staff-tab-panel[data-staff-panel="${staffTab.dataset.staffTab}"]`)?.classList.remove('d-none');
       const panel = staffTab.dataset.staffTab;
       if (panel === 'students') renderStudentManagement();
       if (panel === 'parents') renderParentsList();
       if (panel === 'teachers') renderTeachersList();
-      if (panel === 'permissions') renderPermissionsList();
+      if (panel === 'staff') renderStaffList();
       return;
     }
     const inboxTab = e.target.closest('[data-inbox-tab]');
@@ -1043,10 +1055,13 @@ const CrecheNowNotifications = (() => {
       renderFeed(filterBtn.dataset.filter);
       return;
     }
-    const personType = e.target.closest('[data-person-type]');
-    if (personType) return renderPersonCreateForm(personType.dataset.personType);
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
+    const perm = ACTION_PERMS[btn.dataset.action];
+    if (perm && !hasPermission(perm)) {
+      e.preventDefault();
+      return showToast('Você não tem permissão para esta ação.', 'danger');
+    }
     const act = ACTIONS[btn.dataset.action];
     if (act) { e.preventDefault(); act(btn); }
   };
@@ -1054,14 +1069,12 @@ const CrecheNowNotifications = (() => {
   const initRole = async (s) => {
     resetCache();
     currentSession = s;
-    await store.ensureCalendar(); // >>> carrega o calendário UMA vez (era 1 request por dia!)
-
-    if (s.role === 'secretary' && !s.isJunior) await renderUserManagement();
+    await store.ensureCalendar();
 
     if (s.role === 'parent') {
       const p = await store.getPerson(s.personId);
       const students = await store.getStudents();
-      const kids = students.filter(st => (p?.linkedStudentIds || []).includes(st.id)); // >>> Promise.all não precisa mais
+      const kids = students.filter(st => (p?.linkedStudentIds || []).includes(st.id));
       const sel = el('childSelect');
       const render = async (kidId) => { await renderRoutineForParent(kidId); await renderAgenda(); };
       if (sel && kids.length) {
@@ -1069,23 +1082,21 @@ const CrecheNowNotifications = (() => {
         sel.addEventListener('change', () => render(+sel.value));
         render(+sel.value);
       }
-      await renderFeed();
-      await renderCardapio();
-      await renderCalendarPreview();
-      await updateInboxBadge();
+      await renderFeed(); await renderCardapio(); await renderCalendarPreview(); await updateInboxBadge();
     } else if (s.role === 'teacher') {
       el('teacherClassDisplay').textContent = s.class || '';
-      await renderFeed();
-      await renderTeacherDashboard();
-      await renderAgenda();
-      await renderCardapio();
-      await renderCalendarPreview();
-      await updateInboxBadge();
+      await renderFeed(); await renderTeacherDashboard(); await renderAgenda(); await renderCardapio(); await renderCalendarPreview(); await updateInboxBadge();
+      applyPermissions();
     } else if (s.role === 'secretary') {
       await renderSent();
       await renderFeed('all', 'staff-carousel-inner-notifs');
       await renderCalendarPreview();
       await updateInboxBadge();
+      await renderStudentManagement();
+      await renderParentsList();
+      await renderTeachersList();
+      await renderStaffList();
+      applyPermissions();
     }
   };
 
