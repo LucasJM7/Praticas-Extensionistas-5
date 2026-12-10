@@ -20,7 +20,8 @@ const CrecheNowAuth = (() => {
         const data = await res.json();
         await CrecheNowStorage.setSession({
           token: data.token, personId: data.person_id, role: data.role, name: data.name,
-          email, class: data.class_, isJunior: data.is_junior
+          email, class: data.class_, isJunior: data.is_junior,
+          permissions: data.permissions || null  // >>> NOVO
         });
         return { success: true };
       } catch (e) {
