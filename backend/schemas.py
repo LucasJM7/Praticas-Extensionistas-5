@@ -13,6 +13,7 @@ class LoginResponse(BaseModel):
     person_id: int
     class_: Optional[str] = None
     is_junior: bool = False
+    permissions: Optional[dict] = None  # >>> NOVO
 
 class PersonCreate(BaseModel):
     name: str
@@ -36,7 +37,6 @@ class PersonResponse(BaseModel):
     class_: Optional[str] = None
     allergies: Optional[str] = None
     is_junior: Optional[bool] = None
-    
     class Config:
         from_attributes = True
 
@@ -53,7 +53,6 @@ class StudentResponse(BaseModel):
     class_: str
     allergies: Optional[str]
     parents: Optional[List[dict]] = None
-    
     class Config:
         from_attributes = True
 
@@ -66,7 +65,6 @@ class ParentResponse(BaseModel):
     person_id: int
     name: str
     students: Optional[List[dict]] = None
-    
     class Config:
         from_attributes = True
 
@@ -79,7 +77,6 @@ class TeacherResponse(BaseModel):
     person_id: int
     name: str
     class_: str
-    
     class Config:
         from_attributes = True
 
@@ -92,7 +89,6 @@ class SecretaryResponse(BaseModel):
     person_id: int
     name: str
     is_junior: bool
-    
     class Config:
         from_attributes = True
 
@@ -142,3 +138,6 @@ class MessageCreate(BaseModel):
     to_person_id: int
     message: str
     child_id: Optional[int] = None
+
+class PermissionsUpdate(BaseModel):
+    permissions: dict
