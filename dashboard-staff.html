@@ -15,26 +15,22 @@
     <div class="container-fluid px-4">
       <span class="navbar-brand fw-bold text-white">CRECHENOW</span>
       <div class="d-flex align-items-center">
-        <span class="text-white me-3 d-none d-sm-inline">Secretaria</span>
+        <span class="text-white me-3 d-none d-sm-inline" id="userNameDisplay" data-action="open-my-data" style="cursor:pointer" title="Meus dados e senha">Secretaria</span>
         <button class="btn btn-outline-light btn-sm me-1" data-action="repeat-tutorial">Tutorial</button>
         <button class="btn btn-outline-light btn-sm" data-action="logout">Sair</button>
       </div>
     </div>
   </nav>
-
   <main class="dashboard-main">
     <div class="dashboard-row">
+      <!-- Coluna esquerda: Histórico de Comunicados -->
       <div class="side-column" data-mobile-label="Comunicados">
         <div class="card shadow-sm border-0">
-          <div class="card-header bg-white py-2">
-            <h5 class="mb-0 fs-6">Histórico de Comunicados</h5>
-          </div>
+          <div class="card-header bg-white py-2"><h5 class="mb-0 fs-6">Histórico de Comunicados</h5></div>
           <div class="card-body p-0">
             <div class="table-responsive h-100">
               <table class="table table-hover mb-0 align-middle">
-                <thead class="table-light sticky-top">
-                  <tr><th>Título</th><th>Tipo</th><th>Data</th><th>Respostas</th></tr>
-                </thead>
+                <thead class="table-light sticky-top"><tr><th>Título</th><th>Tipo</th><th>Data</th><th>Respostas</th></tr></thead>
                 <tbody id="sent-notifications"></tbody>
               </table>
             </div>
@@ -42,11 +38,9 @@
         </div>
       </div>
 
+      <!-- Coluna central: Calendário, Comunicados, Ações Rápidas -->
       <div class="center-column" data-mobile-label="Ações">
-        <div class="card shadow-sm border-0 cal-preview-card" data-action="open-calendar">
-          <div id="cal-preview"></div>
-        </div>
-
+        <div class="card shadow-sm border-0 cal-preview-card" data-action="open-calendar"><div id="cal-preview"></div></div>
         <div class="card shadow-sm border-0 notice-card-fixed">
           <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
             <h5 class="mb-0 fs-6">Comunicados Enviados</h5>
@@ -59,19 +53,12 @@
           </div>
           <div class="notifications-carousel-wrapper" id="staff-notifications-carousel">
             <div class="carousel-inner" id="staff-carousel-inner-notifs"></div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#staff-notifications-carousel" data-bs-slide="prev">
-              <span class="cn-arrow">‹</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#staff-notifications-carousel" data-bs-slide="next">
-              <span class="cn-arrow">›</span>
-            </button>
+            <button class="carousel-control-prev" type="button" data-bs-target="#staff-notifications-carousel" data-bs-slide="prev"><span class="cn-arrow">‹</span></button>
+            <button class="carousel-control-next" type="button" data-bs-target="#staff-notifications-carousel" data-bs-slide="next"><span class="cn-arrow">›</span></button>
           </div>
         </div>
-
         <div class="card shadow-sm border-0" style="flex:1;min-height:0">
-          <div class="card-header hud-a py-2">
-            <h5 class="mb-0 fs-6">Ações Rápidas</h5>
-          </div>
+          <div class="card-header hud-a py-2"><h5 class="mb-0 fs-6">Ações Rápidas</h5></div>
           <div class="card-body">
             <div class="d-grid gap-2 mb-3">
               <button class="btn btn-success w-100" data-action="open-notice">Novo Comunicado</button>
@@ -85,27 +72,19 @@
             <hr>
             <h6 class="small fw-bold">Cadastros</h6>
             <div class="d-grid gap-2">
-              <button class="btn btn-outline-primary w-100" data-action="open-staff-management">
-                🧑‍🤝‍🧑 Realizar Cadastro
-              </button>
-              <button class="btn btn-outline-warning w-100" data-action="open-login-management">
-                🔑 Criar Login de Acesso
-              </button>
-              <button class="btn btn-outline-secondary w-100" data-action="open-permissions-management">
-                ⚙️ Gerenciar Permissões
-              </button>
+              <button class="btn btn-outline-primary w-100" data-action="open-staff-management">🧑‍🤝‍🧑 Realizar Cadastro</button>
+              <button class="btn btn-outline-warning w-100" data-action="open-login-management">🔑 Criar Login de Acesso</button>
+              <button class="btn btn-outline-secondary w-100" data-action="open-permissions-management">⚙️ Gerenciar Permissões</button>
             </div>
           </div>
         </div>
-
         <div class="d-flex gap-2 justify-content-center" style="flex-shrink:0">
           <button class="btn btn-primary" data-action="open-msg">Enviar Recado</button>
-          <button class="btn btn-outline-primary position-relative" data-action="open-inbox">
-            Mensagens <span id="inboxBadge" class="inbox-badge">0</span>
-          </button>
+          <button class="btn btn-outline-primary position-relative" data-action="open-inbox">Mensagens <span id="inboxBadge" class="inbox-badge">0</span></button>
         </div>
       </div>
 
+      <!-- Coluna direita: Abas de listagem -->
       <div class="side-column" data-mobile-label="Cadastros">
         <div class="card shadow-sm border-0">
           <ul class="nav nav-tabs mt-2 px-3 staff-tabs">
@@ -139,140 +118,40 @@
     </div>
   </main>
 
-  <div class="modal-overlay" id="noticeFormModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="noticeFormModal">×</button>
-      <h4 class="mb-3">Novo Comunicado</h4>
-      <div id="noticeFormBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="cardapioEditorModal">
-    <div class="modal-box" style="max-width:900px">
-      <button class="modal-close" data-close="cardapioEditorModal">×</button>
-      <h4 class="mb-3">Editar Cardápio</h4>
-      <div id="cardapioEditorContainer"></div>
-      <button type="button" class="btn btn-success w-100 mt-2" data-action="save-cardapio">Salvar</button>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="schoolCalendarModal">
-    <div class="modal-box" style="max-width:900px">
-      <button class="modal-close" data-close="schoolCalendarModal">×</button>
-      <h4 class="mb-3">Calendário de Aulas e Eventos</h4>
-      <div id="schoolCalendarBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay calendar-modal" id="calendarModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="calendarModal">×</button>
-      <h4 class="mb-3">Calendário</h4>
-      <div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div>
-      <div id="calendarViewBody" class="calendar-grid"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="staffManagementModal">
-    <div class="modal-box" style="max-width:700px">
-      <button class="modal-close" data-close="staffManagementModal">×</button>
-      <h4 class="mb-3">Realizar Cadastro</h4>
-      <p class="small text-muted mb-3">Selecione o tipo de pessoa para cadastrar no sistema.</p>
-      <div id="staffManagementBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="loginManagementModal">
-    <div class="modal-box" style="max-width:600px">
-      <button class="modal-close" data-close="loginManagementModal">×</button>
-      <h4 class="mb-3">Criar Login de Acesso</h4>
-      <p class="small text-muted mb-3">Selecione uma pessoa já cadastrada para criar credenciais de acesso.</p>
-      <div id="loginManagementBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="permissionsModal">
-    <div class="modal-box" style="max-width:700px">
-      <button class="modal-close" data-close="permissionsModal">×</button>
-      <h4 class="mb-3">Gerenciar Permissões</h4>
-      <p class="small text-muted mb-3">Defina o que cada funcionário (secretaria) pode fazer no sistema.</p>
-      <div id="permissionsBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="personCreateModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="personCreateModal">×</button>
-      <h4 class="mb-3">Cadastrar Pessoa</h4>
-      <div class="btn-group btn-group-sm mb-3 w-100">
-        <button type="button" class="btn btn-outline-success" data-person-type="student">Aluno</button>
-        <button type="button" class="btn btn-outline-success" data-person-type="parent">Responsável</button>
-        <button type="button" class="btn btn-outline-success" data-person-type="teacher">Professor</button>
-        <button type="button" class="btn btn-outline-success" data-person-type="secretary">Secretaria</button>
-      </div>
-      <div id="personCreateBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="personEditModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="personEditModal">×</button>
-      <h4 class="mb-3">Editar Cadastro</h4>
-      <div id="personEditBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="studentDetailModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="studentDetailModal">×</button>
-      <h4 class="mb-3">Dados do Aluno</h4>
-      <div id="studentDetailBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="noticeResponsesModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="noticeResponsesModal">×</button>
-      <h4 class="mb-3">Respostas do Comunicado</h4>
-      <div id="noticeResponsesBody"></div>
-    </div>
-  </div>
-
+  <!-- Modal: Novo Comunicado -->
+  <div class="modal-overlay" id="noticeFormModal"><div class="modal-box"><button class="modal-close" data-close="noticeFormModal">×</button><h4 class="mb-3">Novo Comunicado</h4><div id="noticeFormBody"></div></div></div>
+  <!-- Modal: Editor de Cardápio -->
+  <div class="modal-overlay" id="cardapioEditorModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="cardapioEditorModal">×</button><h4 class="mb-3">Editar Cardápio</h4><div id="cardapioEditorContainer"></div><button type="button" class="btn btn-success w-100 mt-2" data-action="save-cardapio">Salvar</button></div></div>
+  <!-- Modal: Calendário Escolar -->
+  <div class="modal-overlay" id="schoolCalendarModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="schoolCalendarModal">×</button><h4 class="mb-3">Calendário de Aulas e Eventos</h4><div id="schoolCalendarBody"></div></div></div>
+  <!-- Modal: Calendário (visualização) -->
+  <div class="modal-overlay calendar-modal" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div><div id="calendarViewBody" class="calendar-grid"></div></div></div>
+  <!-- Modal: Realizar Cadastro -->
+  <div class="modal-overlay" id="staffManagementModal"><div class="modal-box" style="max-width:700px"><button class="modal-close" data-close="staffManagementModal">×</button><h4 class="mb-3">Realizar Cadastro</h4><p class="small text-muted mb-3">Selecione o tipo de pessoa para cadastrar no sistema.</p><div id="staffManagementBody"></div></div></div>
+  <!-- Modal: Criar Login -->
+  <div class="modal-overlay" id="loginManagementModal"><div class="modal-box" style="max-width:600px"><button class="modal-close" data-close="loginManagementModal">×</button><h4 class="mb-3">Criar Login de Acesso</h4><p class="small text-muted mb-3">Selecione uma pessoa já cadastrada para criar credenciais de acesso.</p><div id="loginManagementBody"></div></div></div>
+  <!-- Modal: Permissões -->
+  <div class="modal-overlay" id="permissionsModal"><div class="modal-box" style="max-width:700px"><button class="modal-close" data-close="permissionsModal">×</button><h4 class="mb-3">Gerenciar Permissões</h4><p class="small text-muted mb-3">Defina o que cada usuário com login pode fazer no sistema.</p><div id="permissionsBody"></div></div></div>
+  <!-- Modal: Editar Pessoa -->
+  <div class="modal-overlay" id="personEditModal"><div class="modal-box"><button class="modal-close" data-close="personEditModal">×</button><h4 class="mb-3">Editar Cadastro</h4><div id="personEditBody"></div></div></div>
+  <!-- Modal: Detalhes do Aluno -->
+  <div class="modal-overlay" id="studentDetailModal"><div class="modal-box"><button class="modal-close" data-close="studentDetailModal">×</button><h4 class="mb-3">Dados do Aluno</h4><div id="studentDetailBody"></div></div></div>
+  <!-- Modal: Ficha do Aluno (professor) -->
+  <div class="modal-overlay" id="studentViewModal"><div class="modal-box"><button class="modal-close" data-close="studentViewModal">×</button><h4 class="mb-3">Ficha do Aluno</h4><div id="studentViewBody"></div></div></div>
+  <!-- Modal: Respostas do Comunicado -->
+  <div class="modal-overlay" id="noticeResponsesModal"><div class="modal-box"><button class="modal-close" data-close="noticeResponsesModal">×</button><h4 class="mb-3">Respostas do Comunicado</h4><div id="noticeResponsesBody"></div></div></div>
   <!-- Modal: Enviar Recado -->
-  <div class="modal-overlay" id="messageFormModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="messageFormModal">×</button>
-      <h4 class="mb-3">Enviar Recado</h4>
-      <div id="messageFormBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="inboxModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="inboxModal">×</button>
-      <h4 class="mb-3">Minhas Mensagens</h4>
-      <ul class="nav nav-tabs mb-3">
-        <li class="nav-item"><button class="nav-link active" data-inbox-tab="received">Recebidas</button></li>
-        <li class="nav-item"><button class="nav-link" data-inbox-tab="sent">Enviadas</button></li>
-      </ul>
-      <div id="inbox-content" style="max-height:400px;overflow-y:auto"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="threadModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="threadModal">×</button>
-      <h4 class="mb-3">Conversa</h4>
-      <div id="threadModalBody"></div>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="tutorialModal">
-    <div class="modal-box">
-      <button class="modal-close" data-close="tutorialModal">×</button>
-      <div id="tutorialBody"></div>
-    </div>
-  </div>
+  <div class="modal-overlay" id="messageFormModal"><div class="modal-box"><button class="modal-close" data-close="messageFormModal">×</button><h4 class="mb-3">Enviar Recado</h4><div id="messageFormBody"></div></div></div>
+  <!-- Modal: Inbox -->
+  <div class="modal-overlay" id="inboxModal"><div class="modal-box"><button class="modal-close" data-close="inboxModal">×</button><h4 class="mb-3">Minhas Mensagens</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link active" data-inbox-tab="received">Recebidas</button></li><li class="nav-item"><button class="nav-link" data-inbox-tab="sent">Enviadas</button></li></ul><div id="inbox-content" style="max-height:400px;overflow-y:auto"></div></div></div>
+  <!-- Modal: Thread -->
+  <div class="modal-overlay" id="threadModal"><div class="modal-box"><button class="modal-close" data-close="threadModal">×</button><h4 class="mb-3">Conversa</h4><div id="threadModalBody"></div></div></div>
+  <!-- Modal: Rotina -->
+  <div class="modal-overlay" id="routineModal"><div class="modal-box" id="routineModalContent"></div></div>
+  <!-- Modal: Meus Dados -->
+  <div class="modal-overlay" id="myDataModal"><div class="modal-box"><button class="modal-close" data-close="myDataModal">×</button><h4 class="mb-3">Meus Dados</h4><div id="myDataBody"></div></div></div>
+  <!-- Modal: Tutorial -->
+  <div class="modal-overlay" id="tutorialModal"><div class="modal-box"><button class="modal-close" data-close="tutorialModal">×</button><div id="tutorialBody"></div></div></div>
 
   <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
