@@ -444,6 +444,20 @@ const CrecheNowNotifications = (() => {
       <div class="mb-3"><label class="form-label small fw-bold">E-mail</label><input type="email" class="form-control" id="pe-email" value="${esc(p.email || '')}"></div>
       <div class="mb-3"><label class="form-label small fw-bold">Função/Cargo</label><input type="text" class="form-control" id="pe-job" value="${esc(p.job_title || '')}" placeholder="ex: Coordenador"></div>`;
     if (p.type === 'teacher') html += `<div class="mb-3"><label class="form-label small fw-bold">Turma que leciona</label><select class="form-select" id="pe-class"><option value="A" ${p.class_ === 'A' ? 'selected' : ''}>A</option><option value="B" ${p.class_ === 'B' ? 'selected' : ''}>B</option></select></div>`;
+    
+    if (p.type === 'parent') {
+      const children = p.children || [];
+      const childrenHtml = children.length
+        ? children.map(c => `<div class="border rounded p-2 mb-2 small d-flex justify-content-between align-items-center">
+            <div><strong>${esc(c.name)}</strong> <span class="badge bg-info text-dark">Turma ${esc(c.class_)}</span> <span class="badge bg-light text-dark">${esc(c.relationship || 'Responsável')}</span></div>
+            <button class="btn btn-sm btn-outline-danger" data-action="unlink-child" data-parent-id="${p.id}" data-student-id="${c.student_id}" title="Desvincular">×</button>
+          </div>`).join('')
+        : '<p class="text-muted small">Nenhuma criança vinculada.</p>';
+      html += `<hr><h6 class="small fw-bold mb-2">👶 Crianças vinculadas</h6>${childrenHtml}
+        <button type="button" class="btn btn-sm btn-outline-primary mb-3" data-action="link-child-to-parent" data-parent-id="${p.id}">+ Vincular criança existente</button>
+        <div id="link-child-container"></div>`;
+    }
+    
     html += `<button type="button" class="btn btn-success w-100 mb-2" data-action="update-person">Salvar alterações</button><button type="button" class="btn btn-outline-danger w-100" data-action="delete-person">Excluir cadastro</button>`;
     el('personEditBody').innerHTML = html; openModal('personEditModal');
   };
@@ -546,8 +560,11 @@ const CrecheNowNotifications = (() => {
     const s = await store.getPerson(id); if (!s) return;
     const parents = s.parents || [];
     const parentsHtml = parents.length
-      ? parents.map(p => `<div class="border rounded p-2 mb-2 small"><strong>${esc(p.name)}</strong> <span class="badge bg-light text-dark">${esc(p.relationship || 'Responsável')}</span>
-          <div class="text-muted">${esc(p.phone || '—')} ${esc(p.email || '')}</div></div>`).join('')
+      ? parents.map(p => `<div class="border rounded p-2 mb-2 small d-flex justify-content-between align-items-center">
+          <div><strong>${esc(p.name)}</strong> <span class="badge bg-light text-dark">${esc(p.relationship || 'Responsável')}</span>
+            <div class="text-muted">${esc(p.phone || '—')} ${esc(p.email || '')}</div></div>
+          <button class="btn btn-sm btn-outline-danger" data-action="unlink-parent" data-student-id="${s.id}" data-parent-id="${p.parent_id}" title="Desvincular">×</button>
+        </div>`).join('')
       : '<p class="text-muted small">Nenhum responsável vinculado.</p>';
     el('studentDetailBody').innerHTML = `<input type="hidden" id="sd-id" value="${s.id}">
       <div class="mb-3"><label class="form-label small fw-bold">Nome Completo</label><input type="text" class="form-control" id="sd-name" value="${esc(s.name)}"></div>
@@ -557,6 +574,8 @@ const CrecheNowNotifications = (() => {
       <div class="mb-3"><label class="form-label small fw-bold">Alergias</label><textarea class="form-control" id="sd-allergies" rows="2">${esc(s.allergies || '')}</textarea></div>
       <div class="mb-3"><label class="form-label small fw-bold">Observações</label><textarea class="form-control" id="sd-obs" rows="2">${esc(s.observations || '')}</textarea></div>
       <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis vinculados</h6>${parentsHtml}
+      <button type="button" class="btn btn-sm btn-outline-primary mb-3" data-action="link-parent-to-student" data-student-id="${s.id}">+ Vincular responsável existente</button>
+      <div id="link-parent-container"></div>
       <div class="d-flex gap-2 mt-3"><button class="btn btn-success flex-fill" data-action="save-student">Salvar</button><button class="btn btn-outline-danger" data-action="delete-student">Excluir</button></div>`;
     openModal('studentDetailModal');
   };
@@ -854,10 +873,7 @@ const CrecheNowNotifications = (() => {
     'search-student-link': async (t) => {
       const idx = +t.dataset.idx; const q = document.querySelector(`[data-rf="search"][data-idx="${idx}"]`)?.value || '';
       try {
-        const session = await getSession();
-        const res = await fetch(`${CrecheNowConfig.API_BASE}/people/search-students?q=${encodeURIComponent(q)}`, { headers: { 'Authorization': `Bearer ${session.token}` } });
-        if (!res.ok) throw new Error('Falha na busca');
-        const results = await res.json();
+        const results = await store.searchStudents(q);
         parentStudentsDraft[idx].results = results; parentStudentsDraft[idx].selected = null; renderParentStudentsList();
       } catch (e) { showToast('Erro na busca: ' + e.message, 'danger'); }
     },
@@ -882,6 +898,92 @@ const CrecheNowNotifications = (() => {
       const month = +t.dataset.month;
       m.dataset.ref = `${new Date().getFullYear()}-${utils.pad(month + 1)}-01`;
       renderCalendarView();
+    },
+    'unlink-parent': async (t) => {
+      showConfirm('Desvincular responsável', 'Tem certeza que deseja desvincular este responsável da criança?', async () => {
+        try {
+          await store.unlinkParent(+t.dataset.studentId, +t.dataset.parentId);
+          showToast('Responsável desvinculado!', 'success');
+          await openStudentDetail(+t.dataset.studentId);
+          await renderStudentManagement(); await renderParentsList();
+        } catch (e) { showToast(e.message, 'danger'); }
+      });
+    },
+    'link-parent-to-student': async (t) => {
+      const container = el('link-parent-container');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="border rounded p-3 mb-3 bg-light">
+          <div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" id="search-parent-input" placeholder="Digite o nome do responsável...">
+          <button class="btn btn-sm btn-outline-primary" data-action="search-parent-to-link" data-student-id="${t.dataset.studentId}">🔎 Buscar</button></div>
+          <div id="search-parent-results"></div>
+        </div>`;
+    },
+    'search-parent-to-link': async (t) => {
+      const q = el('search-parent-input')?.value || '';
+      const resultsDiv = el('search-parent-results');
+      if (!resultsDiv) return;
+      try {
+        const results = await store.searchParents(q);
+        if (!results.length) { resultsDiv.innerHTML = '<p class="text-muted small">Nenhum responsável encontrado.</p>'; return; }
+        resultsDiv.innerHTML = results.map(p => `<div class="editor-item justify-content-between mb-2">
+          <span class="small"><strong>${esc(p.name)}</strong><br><span class="text-muted">${esc((p.students || []).map(s => s.name + ' (T' + esc(s.class_) + ')').join(', ') || 'sem filhos vinculados')}<br>${esc(p.phone || '')} ${esc(p.email || '')}</span></span>
+          <button class="btn btn-sm btn-success" data-action="confirm-link-parent" data-student-id="${t.dataset.studentId}" data-parent-id="${p.parent_id}">Vincular</button>
+        </div>`).join('');
+      } catch (e) { resultsDiv.innerHTML = `<p class="text-danger small">Erro: ${esc(e.message)}</p>`; }
+    },
+    'confirm-link-parent': async (t) => {
+      const relationship = prompt('Qual o parentesco?', 'Responsável');
+      if (!relationship) return;
+      try {
+        await store.linkParent(+t.dataset.studentId, +t.dataset.parentId, relationship);
+        showToast('Responsável vinculado!', 'success');
+        await openStudentDetail(+t.dataset.studentId);
+        await renderStudentManagement(); await renderParentsList();
+      } catch (e) { showToast(e.message, 'danger'); }
+    },
+    'unlink-child': async (t) => {
+      showConfirm('Desvincular criança', 'Tem certeza que deseja desvincular esta criança do responsável?', async () => {
+        try {
+          await store.unlinkChild(+t.dataset.parentId, +t.dataset.studentId);
+          showToast('Criança desvinculada!', 'success');
+          await renderPersonEdit(+t.dataset.parentId);
+          await renderStudentManagement(); await renderParentsList();
+        } catch (e) { showToast(e.message, 'danger'); }
+      });
+    },
+    'link-child-to-parent': async (t) => {
+      const container = el('link-child-container');
+      if (!container) return;
+      container.innerHTML = `
+        <div class="border rounded p-3 mb-3 bg-light">
+          <div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" id="search-child-input" placeholder="Digite o nome da criança...">
+          <button class="btn btn-sm btn-outline-primary" data-action="search-child-to-link" data-parent-id="${t.dataset.parentId}">🔎 Buscar</button></div>
+          <div id="search-child-results"></div>
+        </div>`;
+    },
+    'search-child-to-link': async (t) => {
+      const q = el('search-child-input')?.value || '';
+      const resultsDiv = el('search-child-results');
+      if (!resultsDiv) return;
+      try {
+        const results = await store.searchStudents(q);
+        if (!results.length) { resultsDiv.innerHTML = '<p class="text-muted small">Nenhuma criança encontrada.</p>'; return; }
+        resultsDiv.innerHTML = results.map(s => `<div class="editor-item justify-content-between mb-2">
+          <span class="small"><strong>${esc(s.name)}</strong> — Turma ${esc(s.class_)}</span>
+          <button class="btn btn-sm btn-success" data-action="confirm-link-child" data-parent-id="${t.dataset.parentId}" data-student-id="${s.student_id}">Vincular</button>
+        </div>`).join('');
+      } catch (e) { resultsDiv.innerHTML = `<p class="text-danger small">Erro: ${esc(e.message)}</p>`; }
+    },
+    'confirm-link-child': async (t) => {
+      const relationship = prompt('Qual o parentesco?', 'Responsável');
+      if (!relationship) return;
+      try {
+        await store.linkChild(+t.dataset.parentId, +t.dataset.studentId, relationship);
+        showToast('Criança vinculada!', 'success');
+        await renderPersonEdit(+t.dataset.parentId);
+        await renderStudentManagement(); await renderParentsList();
+      } catch (e) { showToast(e.message, 'danger'); }
     }
   };
 
