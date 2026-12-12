@@ -66,7 +66,6 @@
 .tutorial-steps span.on { background: var(--hud-b); }
 
 /*  Calendário ANO */
-/* >>> Calendário ANO: centralizado, legenda acima, meses clicáveis */
 .cal-year-scroll { overflow-y: auto; max-height: 72vh; padding-right: 6px; }
 .cal-year-legend { display: flex; gap: 1.2rem; font-size: .75rem; color: #666; justify-content: center; margin-bottom: .75rem; padding: .4rem .8rem; background: #f8f9fa; border-radius: .5rem; }
 .cal-year-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
