@@ -4,8 +4,7 @@ from database import Base
 from datetime import datetime
 
 parent_student = Table(
-    'parent_student',
-    Base.metadata,
+    'parent_student', Base.metadata,
     Column('parent_id', Integer, ForeignKey('parents.id', ondelete='CASCADE'), primary_key=True),
     Column('student_id', Integer, ForeignKey('students.id', ondelete='CASCADE'), primary_key=True),
     Column('relationship', String, nullable=False, default='Responsável')
@@ -18,6 +17,7 @@ class Person(Base):
     birth_date = Column(DateTime, nullable=True)
     phone = Column(String, nullable=True)
     email = Column(String, nullable=True, unique=True, index=True)
+    job_title = Column(String, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     student = relationship("Student", back_populates="person", uselist=False)
     parent = relationship("Parent", back_populates="person", uselist=False)
@@ -31,6 +31,8 @@ class Student(Base):
     person_id = Column(Integer, ForeignKey("people.id", ondelete="CASCADE"), unique=True, nullable=False)
     class_ = Column("class", String, nullable=False)
     allergies = Column(Text, nullable=True)
+    sex = Column(String, nullable=True)
+    observations = Column(Text, nullable=True)
     person = relationship("Person", back_populates="student")
     parents = relationship("Parent", secondary=parent_student, back_populates="students")
     routines = relationship("Routine", back_populates="student")
@@ -64,7 +66,7 @@ class Login(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(String, nullable=False)
     is_junior = Column(Boolean, default=False)
-    permissions = Column(Text, default='{"can_create_people":true,"can_edit_menu":true,"can_edit_calendar":true,"can_send_notices":true,"can_edit_agenda":true,"can_manage_logins":true,"can_manage_permissions":true}')
+    permissions = Column(Text, default='{"can_create_people":true,"can_edit_menu":true,"can_edit_calendar":true,"can_send_notices":true,"can_edit_agenda":true,"can_manage_logins":true,"can_manage_permissions":true,"can_register_routines":true,"can_send_messages":true,"can_respond_notices":true}')
     person = relationship("Person", back_populates="login")
 
 class Notification(Base):
