@@ -405,22 +405,49 @@ const CrecheNowNotifications = (() => {
     openModal('routineModal');
   };
 
-  const renderTeacherDashboard = async () => {
-    const s = await getSession(); if (!s || s.role !== 'teacher') return;
-    const allStudents = await store.getStudents(); const students = allStudents.filter(x => x.class_ === s.class);
-    const sel = el('routineStudentSelect');
-    if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' + students.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-    const list = el('teacher-students-list');
-    if (list) {
-      const today = utils.todayISO(); const allRoutines = await store.getRoutines(); const rows = [];
-      for (const x of students) {
-        const r = allRoutines.find(y => y.student_id === x.id && y.date.startsWith(today));
-        const st = !r ? '<span class="text-muted small">—</span>' : r.attendance ? '<span class="text-success">Presente</span>' : '<span class="text-danger">Falta</span>';
-        rows.push(`<tr data-action="open-student-view" data-id="${x.person_id}" style="cursor:pointer"><td class="small">${esc(x.name)}</td><td>${st}</td></tr>`);
-      }
-      list.innerHTML = rows.join('');
+const renderTeacherDashboard = async () => {
+  const s = await getSession();
+  if (!s || s.role !== 'teacher') return;
+
+  const allStudents = await store.getStudents();
+  const students = allStudents.filter(x => x.class_ === s.class);
+
+  const sel = el('routineStudentSelect');
+  if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' +
+    students.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+
+  const list = el('teacher-students-list');
+  if (list) {
+    const today = utils.todayISO();
+    const allRoutines = await store.getRoutines();
+    const rows = [];
+    for (const x of students) {
+      const r = allRoutines.find(y => y.student_id === x.id && y.date.startsWith(today));
+      const st = !r ? '<span class="text-muted small">—</span>'
+                    : r.attendance ? '<span class="text-success">Presente</span>'
+                    : '<span class="text-danger">Falta</span>';
+      const allergyIcon = (x.allergies && x.allergies.trim()) ? ' ⚠️' : '';
+      rows.push(`<tr data-action="open-student-view" data-id="${x.person_id}" style="cursor:pointer"
+        title="${esc(x.allergies || '')}">
+        <td class="small">${esc(x.name)}${allergyIcon}</td>
+        <td>${st}</td></tr>`);
     }
-  };
+    list.innerHTML = rows.join('');
+  }
+
+  const allergyList = el('teacher-allergy-list');
+  if (allergyList) {
+    const allergicStudents = students.filter(x => x.allergies && x.allergies.trim());
+    if (allergicStudents.length === 0) {
+      allergyList.innerHTML = '<span class="text-success">✅ Nenhuma alergia registrada na turma.</span>';
+    } else {
+      allergyList.innerHTML = allergicStudents.map(x => `
+        <div class="allergy-alert mb-1">
+          <strong>${esc(x.name)}</strong>: ${esc(x.allergies)}
+        </div>`).join('');
+    }
+  }
+};
 
   const updateInboxBadge = async () => {
     const b = el('inboxBadge'); if (!b) return;
