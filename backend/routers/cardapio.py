@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from typing import List
-from datetime import datetime, timedelta
 from database import get_db
 from models import CardapioItem
 from schemas import CardapioItemCreate
@@ -18,18 +17,17 @@ def create_cardapio_item(item: CardapioItemCreate, db: Session = Depends(get_db)
                          current_user=Depends(require_perm("can_edit_menu"))):
     existing = db.query(CardapioItem).filter(CardapioItem.date == item.date).first()
     if existing:
-        existing.meal = item.meal
-        db.commit(); db.refresh(existing)
+        existing.meal = item.meal; db.commit(); db.refresh(existing)
         return {"id": existing.id, "date": existing.date, "meal": existing.meal}
-    db_item = CardapioItem(date=item.date, meal=item.meal)
-    db.add(db_item); db.commit(); db.refresh(db_item)
-    return {"id": db_item.id, "date": db_item.date, "meal": db_item.meal}
+    c = CardapioItem(date=item.date, meal=item.meal)
+    db.add(c); db.commit(); db.refresh(c)
+    return {"id": c.id, "date": c.date, "meal": c.meal}
 
 @router.delete("/{item_id}")
 def delete_cardapio_item(item_id: int, db: Session = Depends(get_db),
                          current_user=Depends(require_perm("can_edit_menu"))):
-    item = db.query(CardapioItem).filter(CardapioItem.id == item_id).first()
-    if not item:
-        raise HTTPException(status_code=404, detail="Item não encontrado")
-    db.delete(item); db.commit()
+    c = db.query(CardapioItem).filter(CardapioItem.id == item_id).first()
+    if not c:
+        raise HTTPException(404, "Item não encontrado")
+    db.delete(c); db.commit()
     return {"message": "Item removido"}
