@@ -8,6 +8,7 @@ const CrecheNowNotifications = (() => {
   const ICONS = ['🎵', '🤸', '📚', '🎭', '⚽', '🍎', '🎲', '🎂'];
   const MODES = ['week', 'month', 'year'];
   const MODE_LABEL = { week: 'Semana', month: 'Mês', year: 'Ano' };
+  const MONTH_NAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 
   let currentSession = null;
   let currentClasses = null;
@@ -175,7 +176,8 @@ const CrecheNowNotifications = (() => {
 
     if (mode === 'year') {
       body.classList.add('cal-year-scroll');
-      const months = [];
+      let html = `<div class="cal-year-legend"><span><i class="dot aula"></i>Dia de aula</span><span><i class="dot ev"></i>Tem evento</span><span><i class="dot off"></i>Sem aula</span></div>
+        <div class="calendar-year-grid">`;
       for (let m = 0; m < 12; m++) {
         const first = new Date(ref.getFullYear(), m, 1);
         const lead = first.getDay();
@@ -188,12 +190,13 @@ const CrecheNowNotifications = (() => {
           const color = ev ? 'ev' : (aula ? 'aula' : 'off');
           cells += `<span class="mini-day ${color}" title="${esc(d)}">${day}</span>`;
         }
-        months.push(`<div class="mini-month"><div class="mini-month-title">${WEEKDAYS.map(()=>'').join('')||''}${['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'][m]}</div>
+        html += `<div class="mini-month" data-action="goto-month" data-month="${m}" title="Clique para ver ${MONTH_NAMES[m]}">
+          <div class="mini-month-title">${MONTH_NAMES[m]}</div>
           <div class="mini-week">${WEEKDAYS.map(w => `<span class="mini-dow">${w}</span>`).join('')}</div>
-          <div class="mini-grid">${cells}</div></div>`);
+          <div class="mini-grid">${cells}</div></div>`;
       }
-      body.innerHTML = `<div class="legend mb-2"><span><i class="dot aula"></i>aula</span><span><i class="dot ev"></i>evento</span><span><i class="dot off"></i>sem aula</span></div>
-        <div class="calendar-year-grid">${months.join('')}</div>`;
+      html += '</div>';
+      body.innerHTML = html;
     } else {
       body.classList.remove('cal-year-scroll');
       const dates = mode === 'month' ? utils.getMonthDates(ref.getFullYear(), ref.getMonth()) : utils.getWeekDates(utils.mondayOf(ref));
@@ -525,16 +528,27 @@ const CrecheNowNotifications = (() => {
 
   const openStudentView = async (id) => {
     const s = await store.getPerson(id); if (!s) return;
+    const parents = s.parents || [];
+    const parentsHtml = parents.length
+      ? parents.map(p => `<div class="border rounded p-2 mb-2 small"><strong>${esc(p.name)}</strong> <span class="badge bg-light text-dark">${esc(p.relationship || 'Responsável')}</span>
+          <div class="text-muted">${esc(p.phone || '—')} ${esc(p.email || '')}</div></div>`).join('')
+      : '<p class="text-muted small">Nenhum responsável vinculado.</p>';
     el('studentViewBody').innerHTML = `<dl class="row small mb-2"><dt class="col-5">Nome</dt><dd class="col-7">${esc(s.name)}</dd>
       <dt class="col-5">Nascimento</dt><dd class="col-7">${utils.formatDateBR(s.birth_date)}</dd><dt class="col-5">Turma</dt><dd class="col-7">${esc(s.class_)}</dd>
       <dt class="col-5">Sexo</dt><dd class="col-7">${esc(s.sex || '—')}</dd>
       <dt class="col-5">Alergias</dt><dd class="col-7">${esc(s.allergies || 'Nenhuma registrada')}</dd>
-      <dt class="col-5">Observações</dt><dd class="col-7">${esc(s.observations || '—')}</dd></dl>`;
+      <dt class="col-5">Observações</dt><dd class="col-7">${esc(s.observations || '—')}</dd></dl>
+      <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis</h6>${parentsHtml}`;
     openModal('studentViewModal');
   };
 
   const openStudentDetail = async (id) => {
     const s = await store.getPerson(id); if (!s) return;
+    const parents = s.parents || [];
+    const parentsHtml = parents.length
+      ? parents.map(p => `<div class="border rounded p-2 mb-2 small"><strong>${esc(p.name)}</strong> <span class="badge bg-light text-dark">${esc(p.relationship || 'Responsável')}</span>
+          <div class="text-muted">${esc(p.phone || '—')} ${esc(p.email || '')}</div></div>`).join('')
+      : '<p class="text-muted small">Nenhum responsável vinculado.</p>';
     el('studentDetailBody').innerHTML = `<input type="hidden" id="sd-id" value="${s.id}">
       <div class="mb-3"><label class="form-label small fw-bold">Nome Completo</label><input type="text" class="form-control" id="sd-name" value="${esc(s.name)}"></div>
       <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Nascimento</label><input type="date" class="form-control" id="sd-birth" value="${s.birth_date || ''}"></div>
@@ -542,7 +556,8 @@ const CrecheNowNotifications = (() => {
       <div class="mb-3"><label class="form-label small fw-bold">Sexo</label><select class="form-select" id="sd-sex"><option value="" ${!s.sex ? 'selected' : ''}>—</option><option value="M" ${s.sex === 'M' ? 'selected' : ''}>Masculino</option><option value="F" ${s.sex === 'F' ? 'selected' : ''}>Feminino</option></select></div>
       <div class="mb-3"><label class="form-label small fw-bold">Alergias</label><textarea class="form-control" id="sd-allergies" rows="2">${esc(s.allergies || '')}</textarea></div>
       <div class="mb-3"><label class="form-label small fw-bold">Observações</label><textarea class="form-control" id="sd-obs" rows="2">${esc(s.observations || '')}</textarea></div>
-      <div class="d-flex gap-2"><button class="btn btn-success flex-fill" data-action="save-student">Salvar</button><button class="btn btn-outline-danger" data-action="delete-student">Excluir</button></div>`;
+      <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis vinculados</h6>${parentsHtml}
+      <div class="d-flex gap-2 mt-3"><button class="btn btn-success flex-fill" data-action="save-student">Salvar</button><button class="btn btn-outline-danger" data-action="delete-student">Excluir</button></div>`;
     openModal('studentDetailModal');
   };
 
@@ -552,9 +567,11 @@ const CrecheNowNotifications = (() => {
     const body = el('staffManagementBody'); if (!body) return;
     body.innerHTML = `
       <div class="row g-3 mb-4">
-        <div class="col-md-6"><button class="btn btn-outline-primary w-100 p-3" data-action="quick-create" data-type="student">
-          <div style="font-size:2rem">👶</div><strong class="d-block">Criança (com responsável)</strong><small class="text-muted">Aluno + vínculo de responsável</small></button></div>
-        <div class="col-md-6"><button class="btn btn-outline-warning w-100 p-3" data-action="quick-create" data-type="staff">
+        <div class="col-md-4"><button class="btn btn-outline-primary w-100 p-3" data-action="quick-create" data-type="student">
+          <div style="font-size:2rem">👶</div><strong class="d-block">Criança</strong><small class="text-muted">Aluno + vincular responsável existente</small></button></div>
+        <div class="col-md-4"><button class="btn btn-outline-success w-100 p-3" data-action="quick-create" data-type="parent">
+          <div style="font-size:2rem">👨‍👩‍👧</div><strong class="d-block">Responsável</strong><small class="text-muted">Novo responsável + vincular criança</small></button></div>
+        <div class="col-md-4"><button class="btn btn-outline-warning w-100 p-3" data-action="quick-create" data-type="staff">
           <div style="font-size:2rem">👩‍🏫</div><strong class="d-block">Funcionário</strong><small class="text-muted">Professor ou secretaria</small></button></div>
       </div>
       <div id="quick-create-form"></div>`;
@@ -570,11 +587,22 @@ const CrecheNowNotifications = (() => {
         <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Turma *</label><select class="form-select" id="qc-class"><option value="A">A</option><option value="B">B</option></select></div>
         <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Alergias</label><input type="text" class="form-control" id="qc-allergies"></div></div>
         <div class="mb-3"><label class="form-label small fw-bold">Observações</label><textarea class="form-control" id="qc-obs" rows="2"></textarea></div>
-        <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis desta criança</h6>
+        <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis (vincular existentes)</h6>
         <div id="resp-list"></div>
-        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="add-responsible">+ Adicionar responsável</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="add-responsible">+ Vincular responsável existente</button>
         <button type="button" class="btn btn-success w-100" data-action="submit-quick-create" data-type="student">💾 Salvar Cadastro</button>`;
       renderRespList();
+    } else if (type === 'parent') {
+      container.innerHTML = `<div class="alert alert-info small py-2"><strong>👨‍👩‍👧 Cadastro de Responsável</strong></div>
+        <div class="mb-3"><label class="form-label small fw-bold">Nome Completo *</label><input type="text" class="form-control" id="qc-name"></div>
+        <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Data de Nascimento</label><input type="date" class="form-control" id="qc-birth"></div>
+        <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Telefone</label><input type="text" class="form-control" id="qc-phone"></div></div>
+        <div class="mb-3"><label class="form-label small fw-bold">E-mail (opcional)</label><input type="email" class="form-control" id="qc-email"></div>
+        <hr><h6 class="small fw-bold mb-2">👶 Vincular a crianças existentes (opcional)</h6>
+        <div id="parent-students-list"></div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mb-3" data-action="add-student-link">+ Vincular criança existente</button>
+        <button type="button" class="btn btn-success w-100" data-action="submit-quick-create" data-type="parent">💾 Salvar Cadastro</button>`;
+      renderParentStudentsList();
     } else {
       container.innerHTML = `<div class="alert alert-info small py-2"><strong>👩‍🏫 Cadastro de Funcionário</strong></div>
         <div class="mb-3"><label class="form-label small fw-bold">Nome Completo *</label><input type="text" class="form-control" id="qc-name"></div>
@@ -603,22 +631,27 @@ const CrecheNowNotifications = (() => {
           <strong class="small">Responsável ${idx + 1}</strong>
           <button class="btn btn-sm btn-outline-danger" data-action="remove-responsible" data-idx="${idx}">×</button>
         </div>
-        <div class="btn-group btn-group-sm w-100 mb-2">
-          <button type="button" class="btn ${r.mode === 'new' ? 'btn-success' : 'btn-outline-success'}" data-action="resp-mode" data-idx="${idx}" data-mode="new">Novo responsável</button>
-          <button type="button" class="btn ${r.mode === 'existing' ? 'btn-success' : 'btn-outline-success'}" data-action="resp-mode" data-idx="${idx}" data-mode="existing">Já existe</button>
+        <div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" placeholder="Digite o nome para buscar..." value="${esc(r.search || '')}" data-rf="search" data-idx="${idx}">
+        <button class="btn btn-sm btn-outline-primary" data-action="search-responsible" data-idx="${idx}">🔎 Buscar</button></div>
+        <div id="resp-results-${idx}" class="small">${r.selected ? `<div class="alert alert-success py-1 mb-0">✅ Selecionado: <strong>${esc(r.selected.name)}</strong> — ${esc((r.selected.students || []).map(s => s.name + ' (T' + esc(s.class_) + ')').join(', ') || 'sem filhos vinculados')}</div>
+          <div class="mt-1"><label class="small fw-bold">Parentesco:</label><select class="form-select form-select-sm" data-rf="relationship" data-idx="${idx}">${RELATIONSHIPS.map(rel => `<option ${r.relationship === rel ? 'selected' : ''}>${rel}</option>`).join('')}</select></div>` : (r.results ? r.results.map(p => `<div class="editor-item justify-content-between"><span class="small"><strong>${esc(p.name)}</strong><br><span class="text-muted">${esc((p.students || []).map(s => s.name + ' (T' + esc(s.class_) + ')').join(', ') || 'sem filhos')}<br>${esc(p.phone || '')} ${esc(p.email || '')}</span></span><button class="btn btn-sm btn-success" data-action="select-responsible" data-idx="${idx}" data-pid="${p.person_id}">Vincular</button></div>`).join('') : '<p class="text-muted small">Busque pelo nome para encontrar responsáveis existentes.</p>')}</div>
+      </div></div>`).join('') || '<p class="text-muted small">Nenhum responsável vinculado (opcional).</p>';
+  };
+
+  let parentStudentsDraft = [];
+  const renderParentStudentsList = () => {
+    const list = el('parent-students-list'); if (!list) return;
+    list.innerHTML = parentStudentsDraft.map((r, idx) => `
+      <div class="card border mb-2"><div class="card-body py-2">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <strong class="small">Criança ${idx + 1}</strong>
+          <button class="btn btn-sm btn-outline-danger" data-action="remove-student-link" data-idx="${idx}">×</button>
         </div>
-        ${r.mode === 'new' ? `
-          <div class="row g-2">
-            <div class="col-md-6"><input type="text" class="form-control form-control-sm" placeholder="Nome completo *" value="${esc(r.name || '')}" data-rf="name" data-idx="${idx}"></div>
-            <div class="col-md-3"><input type="date" class="form-control form-control-sm" value="${r.birth_date || ''}" data-rf="birth_date" data-idx="${idx}"></div>
-            <div class="col-md-3"><input type="text" class="form-control form-control-sm" placeholder="Telefone" value="${esc(r.phone || '')}" data-rf="phone" data-idx="${idx}"></div>
-            <div class="col-md-6"><input type="email" class="form-control form-control-sm" placeholder="E-mail (opcional)" value="${esc(r.email || '')}" data-rf="email" data-idx="${idx}"></div>
-            <div class="col-md-6"><select class="form-select form-select-sm" data-rf="relationship" data-idx="${idx}">${RELATIONSHIPS.map(rel => `<option ${r.relationship === rel ? 'selected' : ''}>${rel}</option>`).join('')}</select></div>
-          </div>` : `
-          <div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" placeholder="Digite o nome para buscar..." value="${esc(r.search || '')}" data-rf="search" data-idx="${idx}">
-          <button class="btn btn-sm btn-outline-primary" data-action="search-responsible" data-idx="${idx}">🔎 Buscar</button></div>
-          <div id="resp-results-${idx}" class="small">${r.selected ? `<div class="alert alert-success py-1 mb-0">✅ Selecionado: <strong>${esc(r.selected.name)}</strong> ${esc((r.selected.students || []).map(s => s.name).join(', '))}</div>` : (r.results ? r.results.map(p => `<div class="editor-item justify-content-between"><span class="small"><strong>${esc(p.name)}</strong> — ${esc((p.students || []).map(s => s.name + ' (T' + esc(s.class_) + ')').join(', ') || 'sem filhos')}<br><span class="text-muted">${esc(p.phone || '')} ${esc(p.email || '')}</span></span><button class="btn btn-sm btn-success" data-action="select-responsible" data-idx="${idx}" data-pid="${p.person_id}">Vincular</button></div>`).join('') : '')}</div>`}
-      </div></div>`).join('') || '<p class="text-muted small">Nenhum responsável adicionado (opcional).</p>';
+        <div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" placeholder="Digite o nome para buscar..." value="${esc(r.search || '')}" data-rf="search" data-idx="${idx}">
+        <button class="btn btn-sm btn-outline-primary" data-action="search-student-link" data-idx="${idx}">🔎 Buscar</button></div>
+        <div id="student-results-${idx}" class="small">${r.selected ? `<div class="alert alert-success py-1 mb-0">✅ Selecionado: <strong>${esc(r.selected.name)}</strong> — Turma ${esc(r.selected.class_)}</div>
+          <div class="mt-1"><label class="small fw-bold">Parentesco:</label><select class="form-select form-select-sm" data-rf="relationship" data-idx="${idx}">${RELATIONSHIPS.map(rel => `<option ${r.relationship === rel ? 'selected' : ''}>${rel}</option>`).join('')}</select></div>` : (r.results ? r.results.map(p => `<div class="editor-item justify-content-between"><span class="small"><strong>${esc(p.name)}</strong> — Turma ${esc(p.class_)}</span><button class="btn btn-sm btn-success" data-action="select-student-link" data-idx="${idx}" data-sid="${p.student_id}">Vincular</button></div>`).join('') : '<p class="text-muted small">Busque pelo nome para encontrar crianças existentes.</p>')}</div>
+      </div></div>`).join('') || '<p class="text-muted small">Nenhuma criança vinculada (opcional).</p>';
   };
 
   const submitQuickCreate = async (btn) => {
@@ -627,13 +660,24 @@ const CrecheNowNotifications = (() => {
     if (!name) return showToast('Nome é obrigatório.', 'warning');
     try {
       if (type === 'student') {
-        const parents = respDraft.map(r => {
-          if (r.mode === 'existing') return { mode: 'existing', person_id: r.selected?.person_id, relationship: r.selected?.relationship || 'Responsável' };
-          return { mode: 'new', name: r.name?.trim(), birth_date: r.birth_date || null, phone: r.phone || null, email: r.email || null, relationship: r.relationship || 'Responsável' };
-        }).filter(r => (r.mode === 'existing' && r.person_id) || (r.mode === 'new' && r.name));
+        const parents = respDraft.filter(r => r.selected?.person_id).map(r => ({
+          mode: 'existing', person_id: r.selected.person_id, relationship: r.relationship || 'Responsável'
+        }));
         await store.createStudentWithParents({ name, birth_date: el('qc-birth').value || null, sex: el('qc-sex').value || null,
           class_: el('qc-class').value, allergies: el('qc-allergies').value.trim() || null, observations: el('qc-obs').value.trim() || null, parents });
-        showToast('Aluno e responsáveis cadastrados!', 'success');
+        showToast('Aluno cadastrado com responsáveis vinculados!', 'success');
+      } else if (type === 'parent') {
+        const students = parentStudentsDraft.filter(r => r.selected?.student_id).map(r => ({
+          student_id: r.selected.student_id, relationship: r.relationship || 'Responsável'
+        }));
+        const res = await fetch(`${CrecheNowConfig.API_BASE}/people/parents/with-students`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${(await getSession()).token}` },
+          body: JSON.stringify({ name, birth_date: el('qc-birth').value || null, phone: el('qc-phone').value.trim() || null,
+            email: el('qc-email').value.trim() || null, students })
+        });
+        const out = await res.json(); if (!res.ok) throw new Error(out.detail || 'Erro ao criar responsável');
+        showToast(out.message, 'success');
       } else {
         const role = el('qc-role-sub').value;
         await store.addPerson({ name, type: role, birth_date: el('qc-birth').value || null, phone: el('qc-phone').value.trim() || null,
@@ -798,14 +842,26 @@ const CrecheNowNotifications = (() => {
     'submit-quick-create': (t) => submitQuickCreate(t),
     'submit-create-login': () => submitCreateLogin(),
     'save-permissions': (t) => savePermissions(t),
-    'add-responsible': () => { respDraft.push({ mode: 'new' }); renderRespList(); },
+    'add-responsible': () => { respDraft.push({ mode: 'existing' }); renderRespList(); },
     'remove-responsible': (t) => { respDraft.splice(+t.dataset.idx, 1); renderRespList(); },
-    'resp-mode': (t) => { respDraft[+t.dataset.idx].mode = t.dataset.mode; renderRespList(); },
     'search-responsible': async (t) => {
-      const idx = +t.dataset.idx; const q = el(`resp-list`) ? document.querySelector(`[data-rf="search"][data-idx="${idx}"]`)?.value : '';
+      const idx = +t.dataset.idx; const q = document.querySelector(`[data-rf="search"][data-idx="${idx}"]`)?.value || '';
       try { const results = await store.searchParents(q); respDraft[idx].results = results; respDraft[idx].selected = null; renderRespList(); } catch (e) { showToast('Erro na busca: ' + e.message, 'danger'); }
     },
     'select-responsible': (t) => { const idx = +t.dataset.idx; const pid = +t.dataset.pid; const found = (respDraft[idx].results || []).find(p => p.person_id === pid); if (found) { respDraft[idx].selected = found; renderRespList(); } },
+    'add-student-link': () => { parentStudentsDraft.push({}); renderParentStudentsList(); },
+    'remove-student-link': (t) => { parentStudentsDraft.splice(+t.dataset.idx, 1); renderParentStudentsList(); },
+    'search-student-link': async (t) => {
+      const idx = +t.dataset.idx; const q = document.querySelector(`[data-rf="search"][data-idx="${idx}"]`)?.value || '';
+      try {
+        const session = await getSession();
+        const res = await fetch(`${CrecheNowConfig.API_BASE}/people/search-students?q=${encodeURIComponent(q)}`, { headers: { 'Authorization': `Bearer ${session.token}` } });
+        if (!res.ok) throw new Error('Falha na busca');
+        const results = await res.json();
+        parentStudentsDraft[idx].results = results; parentStudentsDraft[idx].selected = null; renderParentStudentsList();
+      } catch (e) { showToast('Erro na busca: ' + e.message, 'danger'); }
+    },
+    'select-student-link': (t) => { const idx = +t.dataset.idx; const sid = +t.dataset.sid; const found = (parentStudentsDraft[idx].results || []).find(p => p.student_id === sid); if (found) { parentStudentsDraft[idx].selected = found; renderParentStudentsList(); } },
     'open-student': (t) => openStudentDetail(+t.dataset.id),
     'save-student': async () => { const id = +el('sd-id').value; await store.updatePerson(id, { name: el('sd-name').value.trim(), birth_date: el('sd-birth').value, class_: el('sd-class').value, sex: el('sd-sex').value, allergies: el('sd-allergies').value.trim(), observations: el('sd-obs').value.trim() }); await renderStudentManagement(); await renderCalendarPreview(); showToast('Aluno atualizado.'); closeModal('studentDetailModal'); },
     'delete-student': () => { const id = +el('sd-id').value; showConfirm('Excluir aluno', 'Remover este aluno do sistema? Esta ação não pode ser desfeita.', async () => { await store.removePerson(id); await renderStudentManagement(); showToast('Aluno removido.'); closeModal('studentDetailModal'); }); },
@@ -819,7 +875,14 @@ const CrecheNowNotifications = (() => {
     'tutorial-skip': () => closeModal('tutorialModal'),
     'repeat-tutorial': () => { window.__tutStep = 0; renderTutorial(0); },
     'tutorial-next': () => { if ((window.__tutStep || 0) < 3) { window.__tutStep++; renderTutorial(window.__tutStep); } else closeModal('tutorialModal'); },
-    'tutorial-prev': () => { if ((window.__tutStep || 0) > 0) { window.__tutStep--; renderTutorial(window.__tutStep); } }
+    'tutorial-prev': () => { if ((window.__tutStep || 0) > 0) { window.__tutStep--; renderTutorial(window.__tutStep); } },
+    'goto-month': (t) => {
+      const m = el('calendarModal');
+      m.dataset.view = 'month';
+      const month = +t.dataset.month;
+      m.dataset.ref = `${new Date().getFullYear()}-${utils.pad(month + 1)}-01`;
+      renderCalendarView();
+    }
   };
 
   const renderTutorial = step => {
@@ -845,7 +908,17 @@ const CrecheNowNotifications = (() => {
     const filterBtn = e.target.closest('[data-filter]');
     if (filterBtn) { document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active')); filterBtn.classList.add('active'); renderFeed(filterBtn.dataset.filter); return; }
     const rf = e.target.closest('[data-rf]');
-    if (rf && (rf.tagName === 'INPUT' || rf.tagName === 'SELECT')) { const idx = +rf.dataset.idx; const f = rf.dataset.rf; if (f === 'search') { respDraft[idx].search = rf.value; } else { respDraft[idx][f] = rf.value; } return; }
+    if (rf && (rf.tagName === 'INPUT' || rf.tagName === 'SELECT')) {
+      const idx = +rf.dataset.idx; const f = rf.dataset.rf;
+      if (f === 'search') {
+        if (respDraft[idx] !== undefined) respDraft[idx].search = rf.value;
+        else if (parentStudentsDraft[idx] !== undefined) parentStudentsDraft[idx].search = rf.value;
+      } else {
+        if (respDraft[idx] !== undefined) respDraft[idx][f] = rf.value;
+        else if (parentStudentsDraft[idx] !== undefined) parentStudentsDraft[idx][f] = rf.value;
+      }
+      return;
+    }
     const btn = e.target.closest('[data-action]'); if (!btn) return;
     const perm = ACTION_PERMS[btn.dataset.action];
     if (perm && !hasPermission(perm)) { e.preventDefault(); return showToast('Você não tem permissão para esta ação.', 'danger'); }
