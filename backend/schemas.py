@@ -13,7 +13,11 @@ class LoginResponse(BaseModel):
     person_id: int
     class_: Optional[str] = None
     is_junior: bool = False
-    permissions: Optional[dict] = None  # >>> NOVO
+    permissions: Optional[dict] = None
+
+class ChangePasswordRequest(BaseModel):
+    atual: str
+    nova: str
 
 class PersonCreate(BaseModel):
     name: str
@@ -40,57 +44,23 @@ class PersonResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class StudentCreate(BaseModel):
-    person: PersonCreate
+class ParentEntry(BaseModel):
+    mode: str
+    person_id: Optional[int] = None
+    name: Optional[str] = None
+    birth_date: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    relationship: Optional[str] = 'Responsável'
+
+class StudentWithParentsCreate(BaseModel):
+    name: str
+    birth_date: Optional[str] = None
+    sex: Optional[str] = None
     class_: str
     allergies: Optional[str] = None
-    parent_ids: Optional[List[int]] = None
-
-class StudentResponse(BaseModel):
-    id: int
-    person_id: int
-    name: str
-    class_: str
-    allergies: Optional[str]
-    parents: Optional[List[dict]] = None
-    class Config:
-        from_attributes = True
-
-class ParentCreate(BaseModel):
-    person: PersonCreate
-    student_ids: Optional[List[int]] = None
-
-class ParentResponse(BaseModel):
-    id: int
-    person_id: int
-    name: str
-    students: Optional[List[dict]] = None
-    class Config:
-        from_attributes = True
-
-class TeacherCreate(BaseModel):
-    person: PersonCreate
-    class_: str
-
-class TeacherResponse(BaseModel):
-    id: int
-    person_id: int
-    name: str
-    class_: str
-    class Config:
-        from_attributes = True
-
-class SecretaryCreate(BaseModel):
-    person: PersonCreate
-    is_junior: bool = False
-
-class SecretaryResponse(BaseModel):
-    id: int
-    person_id: int
-    name: str
-    is_junior: bool
-    class Config:
-        from_attributes = True
+    observations: Optional[str] = None
+    parents: List[ParentEntry] = []
 
 class NotificationCreate(BaseModel):
     type: str
