@@ -65,10 +65,17 @@
 .tutorial-steps span { width: 10px; height: 10px; border-radius: 50%; background: #ddd; }
 .tutorial-steps span.on { background: var(--hud-b); }
 
-/*  Calendário ANO rolável */
+/*  Calendário ANO */
+/* >>> Calendário ANO: centralizado, legenda acima, meses clicáveis */
 .cal-year-scroll { overflow-y: auto; max-height: 72vh; padding-right: 6px; }
-.calendar-year-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
-.mini-month { border: 1px solid #e0e0e0; border-radius: .5rem; padding: .4rem; background: #fff; }
+.cal-year-legend { display: flex; gap: 1.2rem; font-size: .75rem; color: #666; justify-content: center; margin-bottom: .75rem; padding: .4rem .8rem; background: #f8f9fa; border-radius: .5rem; }
+.cal-year-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.cal-year-legend .dot.aula { background: #fff; border: 1px solid #ccc; }
+.cal-year-legend .dot.ev { background: #e8f0fe; border: 1px solid #b6d4fe; }
+.cal-year-legend .dot.off { background: #f1f3f5; }
+.calendar-year-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; max-width: 720px; margin: 0 auto; }
+.mini-month { border: 1px solid #e0e0e0; border-radius: .5rem; padding: .4rem; background: #fff; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.mini-month:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,.08); border-color: var(--brand); }
 .mini-month-title { font-size: .8rem; font-weight: 700; text-align: center; margin-bottom: .25rem; color: var(--brand); }
 .mini-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
 .mini-dow { font-size: .55rem; text-align: center; color: #999; }
@@ -78,12 +85,8 @@
 .mini-day.aula { background: #fff; border: 1px solid #e6e6e6; }
 .mini-day.off { background: #f1f3f5; color: #bbb; }
 .mini-day.ev { background: #e8f0fe; border: 1px solid #b6d4fe; color: #1d4ed8; font-weight: 700; }
-.legend { display: flex; gap: 1rem; font-size: .7rem; color: #666; }
-.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; vertical-align: middle; }
-.legend .dot.aula { background: #fff; border: 1px solid #ccc; }
-.legend .dot.ev { background: #e8f0fe; border: 1px solid #b6d4fe; }
-.legend .dot.off { background: #f1f3f5; }
-@media (max-width: 768px) { .calendar-year-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 900px) { .calendar-year-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 700px) { .calendar-year-grid { grid-template-columns: repeat(2, 1fr); } }
 
 @media (max-width: 768px) {
   .routine-grid { grid-template-columns: 1fr; } .icon-picker { grid-template-columns: repeat(4, 1fr); }
