@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crechenow-v4.0';
+const CACHE_NAME = 'crechenow-v4.2'; // >>> incremente a cada deploy!
 const STATIC_ASSETS = ['./', './index.html', './dashboard-parent.html', './dashboard-staff.html', './dashboard-teacher.html',
   './assets/css/main.css', './assets/css/components.css', './assets/js/core.js', './assets/js/storage.js', './assets/js/auth.js',
   './assets/js/notifications.js', './assets/js/app.js', './manifest.json',
