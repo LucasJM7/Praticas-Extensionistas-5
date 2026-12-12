@@ -4,7 +4,7 @@ from typing import List
 from datetime import datetime
 import json
 from database import get_db
-from models import Person, Student, Parent, Teacher, Secretary, Login
+from models import Person, Student, Parent, Teacher, Secretary, Login, parent_student
 from auth import get_current_user, require_perm
 
 router = APIRouter(prefix="/api/people", tags=["people"])
@@ -16,6 +16,31 @@ def get_person_type(person: Person, db: Session) -> str:
     if db.query(Secretary).filter(Secretary.person_id == person.id).first(): return "secretary"
     return "unknown"
 
+def get_person_parents(person: Person, db: Session) -> list:
+    """Retorna lista de responsáveis de um aluno."""
+    if not person:
+        return []
+    student = db.query(Student).filter(Student.person_id == person.id).first()
+    if not student:
+        return []
+    out = []
+    rows = db.query(parent_student).filter(parent_student.c.student_id == student.id).all()
+    for row in rows:
+        parent = db.query(Parent).filter(Parent.id == row.parent_id).first()
+        if parent:
+            pperson = db.query(Person).filter(Person.id == parent.person_id).first()
+            if pperson:
+                out.append({
+                    "parent_id": parent.id,
+                    "person_id": pperson.id,
+                    "name": pperson.name,
+                    "birth_date": pperson.birth_date.strftime("%Y-%m-%d") if pperson.birth_date else None,
+                    "phone": pperson.phone,
+                    "email": pperson.email,
+                    "relationship": row.relationship or "Responsável"
+                })
+    return out
+
 def enrich_person_response(person: Person, db: Session) -> dict:
     t = get_person_type(person, db)
     r = {"id": person.id, "name": person.name,
@@ -23,12 +48,13 @@ def enrich_person_response(person: Person, db: Session) -> dict:
          "phone": person.phone, "email": person.email, "job_title": person.job_title,
          "type": t, "class_": None, "allergies": None, "is_junior": None,
          "sex": None, "observations": None, "linkedStudentIds": [],
-         "permissions": {}, "has_login": False}
+         "permissions": {}, "has_login": False, "parents": []}
     if t == "student":
         s = db.query(Student).filter(Student.person_id == person.id).first()
         if s:
             r["class_"] = s.class_; r["allergies"] = s.allergies
             r["sex"] = s.sex; r["observations"] = s.observations; r["student_id"] = s.id
+            r["parents"] = get_person_parents(person, db)  # >>> NOVO: pais do aluno
     elif t == "parent":
         p = db.query(Parent).filter(Parent.person_id == person.id).first()
         if p:
@@ -58,9 +84,14 @@ def list_students(db: Session = Depends(get_db), current_user=Depends(get_curren
     for s in db.query(Student).all():
         person = db.query(Person).filter(Person.id == s.person_id).first()
         parents = []
-        for p in s.parents:
-            pp = db.query(Person).filter(Person.id == p.person_id).first()
-            parents.append({"id": p.id, "person_id": p.person_id, "name": pp.name if pp else "Unknown"})
+        rows = db.query(parent_student).filter(parent_student.c.student_id == s.id).all()
+        for row in rows:
+            parent = db.query(Parent).filter(Parent.id == row.parent_id).first()
+            if parent:
+                pp = db.query(Person).filter(Person.id == parent.person_id).first()
+                parents.append({"id": parent.id, "person_id": pp.id if pp else None,
+                                "name": pp.name if pp else "Unknown",
+                                "relationship": row.relationship or "Responsável"})
         out.append({"id": s.id, "person_id": s.person_id, "name": person.name if person else "Unknown",
                     "class_": s.class_, "allergies": s.allergies, "sex": s.sex,
                     "observations": s.observations, "parents": parents})
@@ -72,9 +103,13 @@ def list_parents(db: Session = Depends(get_db), current_user=Depends(get_current
     for p in db.query(Parent).all():
         person = db.query(Person).filter(Person.id == p.person_id).first()
         kids = []
-        for s in p.students:
-            sp = db.query(Person).filter(Person.id == s.person_id).first()
-            kids.append({"id": s.id, "name": sp.name if sp else "Unknown", "class_": s.class_})
+        rows = db.query(parent_student).filter(parent_student.c.parent_id == p.id).all()
+        for row in rows:
+            s = db.query(Student).filter(Student.id == row.student_id).first()
+            if s:
+                sp = db.query(Person).filter(Person.id == s.person_id).first()
+                kids.append({"id": s.id, "name": sp.name if sp else "Unknown", "class_": s.class_,
+                             "relationship": row.relationship or "Responsável"})
         out.append({"id": p.id, "person_id": p.person_id, "name": person.name if person else "Unknown",
                     "birth_date": person.birth_date.strftime("%Y-%m-%d") if (person and person.birth_date) else None,
                     "phone": person.phone if person else None, "email": person.email if person else None,
@@ -92,21 +127,41 @@ def list_teachers(db: Session = Depends(get_db), current_user=Depends(get_curren
 
 @router.get("/search-parents", response_model=List[dict])
 def search_parents(q: str = "", db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    query = db.query(Parent)
     out = []
-    for p in query.all():
+    for p in db.query(Parent).all():
         person = db.query(Person).filter(Person.id == p.person_id).first()
         if not person: continue
-        if q and q.lower() not in person.name.lower():
-            continue
+        if q and q.lower() not in person.name.lower(): continue
         kids = []
-        for s in p.students:
-            sp = db.query(Person).filter(Person.id == s.person_id).first()
-            kids.append({"id": s.id, "name": sp.name if sp else "Unknown", "class_": s.class_})
+        rows = db.query(parent_student).filter(parent_student.c.parent_id == p.id).all()
+        for row in rows:
+            s = db.query(Student).filter(Student.id == row.student_id).first()
+            if s:
+                sp = db.query(Person).filter(Person.id == s.person_id).first()
+                kids.append({"id": s.id, "name": sp.name if sp else "Unknown", "class_": s.class_,
+                             "relationship": row.relationship or "Responsável"})
         out.append({"parent_id": p.id, "person_id": p.person_id, "name": person.name,
                     "birth_date": person.birth_date.strftime("%Y-%m-%d") if person.birth_date else None,
                     "phone": person.phone, "email": person.email, "students": kids})
     return out[:15]
+
+@router.get("/search-students", response_model=List[dict])
+def search_students(q: str = "", db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    out = []
+    for s in db.query(Student).all():
+        person = db.query(Person).filter(Person.id == s.person_id).first()
+        if not person: continue
+        if q and q.lower() not in person.name.lower(): continue
+        existing = db.query(parent_student).filter(
+            parent_student.c.student_id == s.id
+        ).all()
+        already_linked = False
+        out.append({"student_id": s.id, "person_id": person.id, "name": person.name,
+                    "class_": s.class_, "already_linked_parents": [
+                        {"parent_id": row.parent_id, "relationship": row.relationship}
+                        for row in existing
+                    ]})
+    return out[:20]
 
 @router.get("/{person_id}", response_model=dict)
 def get_person(person_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
@@ -143,6 +198,7 @@ def create_person_generic(payload: dict = Body(...), db: Session = Depends(get_d
 @router.post("/students/with-parents", response_model=dict)
 def create_student_with_parents(payload: dict = Body(...), db: Session = Depends(get_db),
                                 current_user=Depends(require_perm("can_create_people"))):
+    """Cria aluno. Os pais só podem ser VINCULADOS aqui."""
     birth = payload.get("birth_date")
     person = Person(name=payload["name"], birth_date=datetime.fromisoformat(birth) if birth else None)
     db.add(person); db.flush()
@@ -152,24 +208,47 @@ def create_student_with_parents(payload: dict = Body(...), db: Session = Depends
     db.add(student); db.flush()
 
     for entry in payload.get("parents", []):
-        if entry.get("mode") == "existing":
+        if entry.get("mode") == "existing" and entry.get("person_id"):
             parent = db.query(Parent).filter(Parent.person_id == entry.get("person_id")).first()
             if parent:
-                student.parents.append(parent)
-        else:
-            pname = (entry.get("name") or "").strip()
-            if not pname:
-                continue
-            pb = entry.get("birth_date")
-            pperson = Person(name=pname, phone=entry.get("phone") or None, email=entry.get("email") or None,
-                             birth_date=datetime.fromisoformat(pb) if pb else None)
-            db.add(pperson); db.flush()
-            parent = Parent(person_id=pperson.id)
-            db.add(parent); db.flush()
-            student.parents.append(parent)
+                relationship = entry.get("relationship") or "Responsável"
+                # Evita duplicar vínculo
+                exists = db.query(parent_student).filter(
+                    parent_student.c.parent_id == parent.id,
+                    parent_student.c.student_id == student.id
+                ).first()
+                if not exists:
+                    db.execute(parent_student.insert().values(
+                        parent_id=parent.id, student_id=student.id, relationship=relationship
+                    ))
     db.commit(); db.refresh(student)
-    return {"message": "Aluno e responsáveis cadastrados!", "student_id": student.id,
+    return {"message": "Aluno cadastrado com responsáveis vinculados!", "student_id": student.id,
             "person_id": person.id, "name": person.name}
+
+@router.post("/parents/with-students", response_model=dict)
+def create_parent_with_students(payload: dict = Body(...), db: Session = Depends(get_db),
+                                current_user=Depends(require_perm("can_create_people"))):
+    birth = payload.get("birth_date")
+    person = Person(name=payload["name"], birth_date=datetime.fromisoformat(birth) if birth else None,
+                    phone=payload.get("phone") or None, email=payload.get("email") or None)
+    db.add(person); db.flush()
+    parent = Parent(person_id=person.id)
+    db.add(parent); db.flush()
+
+    for entry in payload.get("students", []):
+        student_id = entry.get("student_id")
+        relationship = entry.get("relationship") or "Responsável"
+        if student_id:
+            exists = db.query(parent_student).filter(
+                parent_student.c.parent_id == parent.id,
+                parent_student.c.student_id == student_id
+            ).first()
+            if not exists:
+                db.execute(parent_student.insert().values(
+                    parent_id=parent.id, student_id=student_id, relationship=relationship
+                ))
+    db.commit(); db.refresh(parent)
+    return {"message": "Responsável cadastrado!", "parent_id": parent.id, "person_id": person.id, "name": person.name}
 
 @router.put("/{person_id}", response_model=dict)
 def update_person(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
