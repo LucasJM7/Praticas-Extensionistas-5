@@ -18,8 +18,7 @@ def _loads(val, default):
 
 def serialize_cal(c: SchoolCalendar) -> dict:
     return {"id": c.id, "school_days": _loads(c.school_days, [1,2,3,4,5]),
-            "overrides": _loads(c.overrides, {}),
-            "access_parent": c.access_parent, "access_teacher": c.access_teacher}
+            "overrides": _loads(c.overrides, {}), "access_parent": c.access_parent, "access_teacher": c.access_teacher}
 
 @router.get("/school", response_model=dict)
 def get_school_calendar(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
@@ -60,7 +59,7 @@ def delete_event(event_id: int, db: Session = Depends(get_db),
                  current_user=Depends(require_perm("can_edit_calendar"))):
     e = db.query(CalendarEvent).filter(CalendarEvent.id == event_id).first()
     if not e:
-        raise HTTPException(status_code=404, detail="Evento não encontrado")
+        raise HTTPException(404, "Evento não encontrado")
     db.delete(e); db.commit()
     return {"message": "Evento removido"}
 
@@ -73,6 +72,5 @@ def is_school_day(date: str, db: Session = Depends(get_db), current_user=Depends
     if date in overrides:
         return {"is_school_day": bool(overrides[date])}
     dt = datetime.fromisoformat(date)
-    weekday = (dt.weekday() + 1) % 7  # 0=Dom..6=Sáb (igual ao frontend)
-    school_days = _loads(cal.school_days, [1,2,3,4,5])
-    return {"is_school_day": weekday in school_days}
+    weekday = (dt.weekday() + 1) % 7  # 0=Dom..6=Sáb (igual frontend)
+    return {"is_school_day": weekday in _loads(cal.school_days, [1,2,3,4,5])}
