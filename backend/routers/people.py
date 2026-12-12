@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Body
+from fastapi import APIRouter, Depends, HTTPException, Body, Query
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 import json
 from database import get_db
@@ -17,7 +17,7 @@ def get_person_type(person: Person, db: Session) -> str:
     return "unknown"
 
 def get_person_parents(person: Person, db: Session) -> list:
-    """Retorna lista de responsáveis de um aluno."""
+    """Retorna lista de pais (responsáveis) de uma pessoa (aluno)."""
     if not person:
         return []
     student = db.query(Student).filter(Student.person_id == person.id).first()
@@ -41,6 +41,29 @@ def get_person_parents(person: Person, db: Session) -> list:
                 })
     return out
 
+def get_person_children(person: Person, db: Session) -> list:
+    """Retorna lista de crianças vinculadas a um responsável."""
+    if not person:
+        return []
+    parent = db.query(Parent).filter(Parent.person_id == person.id).first()
+    if not parent:
+        return []
+    out = []
+    rows = db.query(parent_student).filter(parent_student.c.parent_id == parent.id).all()
+    for row in rows:
+        student = db.query(Student).filter(Student.id == row.student_id).first()
+        if student:
+            sperson = db.query(Person).filter(Person.id == student.person_id).first()
+            if sperson:
+                out.append({
+                    "student_id": student.id,
+                    "person_id": sperson.id,
+                    "name": sperson.name,
+                    "class_": student.class_,
+                    "relationship": row.relationship or "Responsável"
+                })
+    return out
+
 def enrich_person_response(person: Person, db: Session) -> dict:
     t = get_person_type(person, db)
     r = {"id": person.id, "name": person.name,
@@ -48,17 +71,18 @@ def enrich_person_response(person: Person, db: Session) -> dict:
          "phone": person.phone, "email": person.email, "job_title": person.job_title,
          "type": t, "class_": None, "allergies": None, "is_junior": None,
          "sex": None, "observations": None, "linkedStudentIds": [],
-         "permissions": {}, "has_login": False, "parents": []}
+         "permissions": {}, "has_login": False, "parents": [], "children": []}
     if t == "student":
         s = db.query(Student).filter(Student.person_id == person.id).first()
         if s:
             r["class_"] = s.class_; r["allergies"] = s.allergies
             r["sex"] = s.sex; r["observations"] = s.observations; r["student_id"] = s.id
-            r["parents"] = get_person_parents(person, db)  # >>> NOVO: pais do aluno
+            r["parents"] = get_person_parents(person, db)
     elif t == "parent":
         p = db.query(Parent).filter(Parent.person_id == person.id).first()
         if p:
             r["linkedStudentIds"] = [st.id for st in p.students]
+            r["children"] = get_person_children(person, db)
     elif t == "teacher":
         tc = db.query(Teacher).filter(Teacher.person_id == person.id).first()
         if tc: r["class_"] = tc.class_
@@ -125,13 +149,14 @@ def list_teachers(db: Session = Depends(get_db), current_user=Depends(get_curren
                     "class_": t.class_, "job_title": person.job_title if person else None})
     return out
 
-@router.get("/search-parents", response_model=List[dict])
-def search_parents(q: str = "", db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+@router.get("/search-parents")
+def search_parents(q: Optional[str] = Query(default=""), db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     out = []
+    query_lower = (q or "").lower().strip()
     for p in db.query(Parent).all():
         person = db.query(Person).filter(Person.id == p.person_id).first()
         if not person: continue
-        if q and q.lower() not in person.name.lower(): continue
+        if query_lower and query_lower not in person.name.lower(): continue
         kids = []
         rows = db.query(parent_student).filter(parent_student.c.parent_id == p.id).all()
         for row in rows:
@@ -145,22 +170,16 @@ def search_parents(q: str = "", db: Session = Depends(get_db), current_user=Depe
                     "phone": person.phone, "email": person.email, "students": kids})
     return out[:15]
 
-@router.get("/search-students", response_model=List[dict])
-def search_students(q: str = "", db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+@router.get("/search-students")
+def search_students(q: Optional[str] = Query(default=""), db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     out = []
+    query_lower = (q or "").lower().strip()
     for s in db.query(Student).all():
         person = db.query(Person).filter(Person.id == s.person_id).first()
         if not person: continue
-        if q and q.lower() not in person.name.lower(): continue
-        existing = db.query(parent_student).filter(
-            parent_student.c.student_id == s.id
-        ).all()
-        already_linked = False
+        if query_lower and query_lower not in person.name.lower(): continue
         out.append({"student_id": s.id, "person_id": person.id, "name": person.name,
-                    "class_": s.class_, "already_linked_parents": [
-                        {"parent_id": row.parent_id, "relationship": row.relationship}
-                        for row in existing
-                    ]})
+                    "class_": s.class_, "birth_date": person.birth_date.strftime("%Y-%m-%d") if person.birth_date else None})
     return out[:20]
 
 @router.get("/{person_id}", response_model=dict)
@@ -198,7 +217,6 @@ def create_person_generic(payload: dict = Body(...), db: Session = Depends(get_d
 @router.post("/students/with-parents", response_model=dict)
 def create_student_with_parents(payload: dict = Body(...), db: Session = Depends(get_db),
                                 current_user=Depends(require_perm("can_create_people"))):
-    """Cria aluno. Os pais só podem ser VINCULADOS aqui."""
     birth = payload.get("birth_date")
     person = Person(name=payload["name"], birth_date=datetime.fromisoformat(birth) if birth else None)
     db.add(person); db.flush()
@@ -212,7 +230,6 @@ def create_student_with_parents(payload: dict = Body(...), db: Session = Depends
             parent = db.query(Parent).filter(Parent.person_id == entry.get("person_id")).first()
             if parent:
                 relationship = entry.get("relationship") or "Responsável"
-                # Evita duplicar vínculo
                 exists = db.query(parent_student).filter(
                     parent_student.c.parent_id == parent.id,
                     parent_student.c.student_id == student.id
@@ -249,6 +266,86 @@ def create_parent_with_students(payload: dict = Body(...), db: Session = Depends
                 ))
     db.commit(); db.refresh(parent)
     return {"message": "Responsável cadastrado!", "parent_id": parent.id, "person_id": person.id, "name": person.name}
+
+@router.post("/{person_id}/link-parent")
+def link_parent(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+                current_user=Depends(require_perm("can_create_people"))):
+    """Vincula um responsável existente a um aluno."""
+    parent_id = payload.get("parent_id")
+    relationship = payload.get("relationship") or "Responsável"
+    if not parent_id:
+        raise HTTPException(400, "parent_id é obrigatório")
+    student = db.query(Student).filter(Student.person_id == person_id).first()
+    if not student:
+        raise HTTPException(400, "Pessoa não é um aluno")
+    parent = db.query(Parent).filter(Parent.id == parent_id).first()
+    if not parent:
+        raise HTTPException(404, "Responsável não encontrado")
+    exists = db.query(parent_student).filter(
+        parent_student.c.parent_id == parent.id,
+        parent_student.c.student_id == student.id
+    ).first()
+    if exists:
+        raise HTTPException(400, "Já vinculado")
+    db.execute(parent_student.insert().values(
+        parent_id=parent.id, student_id=student.id, relationship=relationship
+    ))
+    db.commit()
+    return {"message": "Responsável vinculado!"}
+
+@router.delete("/{person_id}/unlink-parent/{parent_id}")
+def unlink_parent(person_id: int, parent_id: int, db: Session = Depends(get_db),
+                  current_user=Depends(require_perm("can_create_people"))):
+    """Desvincula um responsável de um aluno."""
+    student = db.query(Student).filter(Student.person_id == person_id).first()
+    if not student:
+        raise HTTPException(400, "Pessoa não é um aluno")
+    db.execute(parent_student.delete().where(
+        (parent_student.c.parent_id == parent_id) &
+        (parent_student.c.student_id == student.id)
+    ))
+    db.commit()
+    return {"message": "Responsável desvinculado!"}
+
+@router.post("/{person_id}/link-child")
+def link_child(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
+               current_user=Depends(require_perm("can_create_people"))):
+    """Vincula uma criança existente a um responsável."""
+    student_id = payload.get("student_id")
+    relationship = payload.get("relationship") or "Responsável"
+    if not student_id:
+        raise HTTPException(400, "student_id é obrigatório")
+    parent = db.query(Parent).filter(Parent.person_id == person_id).first()
+    if not parent:
+        raise HTTPException(400, "Pessoa não é um responsável")
+    student = db.query(Student).filter(Student.id == student_id).first()
+    if not student:
+        raise HTTPException(404, "Criança não encontrada")
+    exists = db.query(parent_student).filter(
+        parent_student.c.parent_id == parent.id,
+        parent_student.c.student_id == student.id
+    ).first()
+    if exists:
+        raise HTTPException(400, "Já vinculado")
+    db.execute(parent_student.insert().values(
+        parent_id=parent.id, student_id=student.id, relationship=relationship
+    ))
+    db.commit()
+    return {"message": "Criança vinculada!"}
+
+@router.delete("/{person_id}/unlink-child/{student_id}")
+def unlink_child(person_id: int, student_id: int, db: Session = Depends(get_db),
+                 current_user=Depends(require_perm("can_create_people"))):
+    """Desvincula uma criança de um responsável."""
+    parent = db.query(Parent).filter(Parent.person_id == person_id).first()
+    if not parent:
+        raise HTTPException(400, "Pessoa não é um responsável")
+    db.execute(parent_student.delete().where(
+        (parent_student.c.parent_id == parent.id) &
+        (parent_student.c.student_id == student_id)
+    ))
+    db.commit()
+    return {"message": "Criança desvinculada!"}
 
 @router.put("/{person_id}", response_model=dict)
 def update_person(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
