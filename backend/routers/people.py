@@ -299,30 +299,23 @@ def delete_person(person_id: int, db: Session = Depends(get_db),
     person = db.query(Person).filter(Person.id == person_id).first()
     if not person:
         raise HTTPException(404, "Pessoa não encontrada")
-    
     if person.id == current_user["person"].id:
         raise HTTPException(400, "Não é possível excluir o próprio usuário")
     
     try:
-        db.query(Routine).filter(Routine.teacher_person_id == person_id).delete()
-        
+        db.query(Routine).filter(Routine.teacher_person_id == person_id).delete(synchronize_session=False)
         parent = db.query(Parent).filter(Parent.person_id == person_id).first()
         if parent:
             db.execute(parent_student.delete().where(parent_student.c.parent_id == parent.id))
         
-        db.query(Message).filter(
-            (Message.from_person_id == person_id) | (Message.to_person_id == person_id)
-        ).delete()
-        
-        db.query(NoticeResponse).filter(NoticeResponse.person_id == person_id).delete()
-        
-        db.query(Login).filter(Login.person_id == person_id).delete()
-        
-        db.query(Student).filter(Student.person_id == person_id).delete()
-        db.query(Parent).filter(Parent.person_id == person_id).delete()
-        db.query(Teacher).filter(Teacher.person_id == person_id).delete()
-        db.query(Secretary).filter(Secretary.person_id == person_id).delete()
-        
+        from sqlalchemy import text
+        db.execute(text("DELETE FROM messages WHERE from_person_id = :pid OR to_person_id = :pid"), {"pid": person_id})
+        db.query(NoticeResponse).filter(NoticeResponse.person_id == person_id).delete(synchronize_session=False)
+        db.query(Login).filter(Login.person_id == person_id).delete(synchronize_session=False)
+        db.query(Student).filter(Student.person_id == person_id).delete(synchronize_session=False)
+        db.query(Parent).filter(Parent.person_id == person_id).delete(synchronize_session=False)
+        db.query(Teacher).filter(Teacher.person_id == person_id).delete(synchronize_session=False)
+        db.query(Secretary).filter(Secretary.person_id == person_id).delete(synchronize_session=False)
         db.delete(person)
         db.commit()
         
