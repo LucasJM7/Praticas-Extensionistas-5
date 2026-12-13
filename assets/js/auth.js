@@ -1,5 +1,13 @@
 const CrecheNowAuth = (() => {
-  const rolePage = role => ({ parent: 'dashboard-parent.html', secretary: 'dashboard-staff.html', teacher: 'dashboard-teacher.html' }[role] || 'index.html');
+  const rolePage = role => {
+    const iface = localStorage.getItem('crechenow_interface') || 'A';
+    const suffix = iface === 'B' ? '-b' : '';
+    return { 
+      parent: `dashboard-parent${suffix}.html`, 
+      secretary: `dashboard-staff${suffix}.html`, 
+      teacher: `dashboard-teacher${suffix}.html` 
+    }[role] || 'index.html';
+  };
   const isLoginPage = () => location.pathname.endsWith('index.html') || location.pathname.endsWith('/');
   return {
     init: async () => {
