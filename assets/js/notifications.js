@@ -64,14 +64,24 @@ const CrecheNowNotifications = (() => {
   const resetCache = () => { currentSession = null; currentClasses = null; };
   const isUnread = (n, s) => s && s.role !== 'secretary' && !store.isRead(n, s.personId);
 
-  const responseZoneHTML = (n, s) => {
+  const responseZoneHTML = (n, s, inline = true) => {
     if (!n.response_type || s?.role !== 'parent') return '';
-    if (n.response_type === 'Sim/Não') return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
-      <button class="btn btn-sm ms-2 btn-outline-success" data-action="respond" data-notice="${n.id}" data-value="sim">Sim</button>
-      <button class="btn btn-sm ms-1 btn-outline-danger" data-action="respond" data-notice="${n.id}" data-value="nao">Não</button></div>`;
-    return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
-      <div class="d-flex gap-2 mt-1"><input type="text" class="form-control form-control-sm" data-role="response-text" placeholder="Sua resposta...">
-      <button class="btn btn-sm btn-success" data-action="respond-text" data-notice="${n.id}">Enviar</button></div></div>`;
+    if (n.response_type === 'Sim/Não') {
+      return `<div class="response-zone mt-2"><small class="fw-bold">Responder:</small>
+        <button class="btn btn-sm ms-2 btn-outline-success" data-action="respond" data-notice="${n.id}" data-value="sim">Sim</button>
+        <button class="btn btn-sm ms-1 btn-outline-danger" data-action="respond" data-notice="${n.id}" data-value="nao">Não</button></div>`;
+    }
+    if (inline) {
+      return `<div class="response-zone mt-2">
+        <button class="btn btn-sm btn-outline-primary w-100" data-action="open-notice-full" data-id="${n.id}">
+          Abrir para responder
+        </button></div>`;
+    }
+    return `<div class="notice-full-response">
+      <label class="form-label small fw-bold">Sua resposta:</label>
+      <textarea class="form-control" id="notice-full-response-text" rows="3" placeholder="Escreva sua resposta..."></textarea>
+      <button class="btn btn-success w-100 mt-2" data-action="respond-text-full" data-notice="${n.id}">Enviar resposta</button>
+    </div>`;
   };
 
   const showToast = (msg, type = 'success') => {
@@ -129,8 +139,8 @@ const CrecheNowNotifications = (() => {
       { title: '🧑‍🤝‍🧑 Realizar Cadastro', text: 'Em "Cadastros", clique em "Realizar Cadastro" para cadastrar uma criança (com responsáveis), um responsável separado ou um funcionário.' },
       { title: '🔑 Criar Login', text: 'Use "Criar Login de Acesso" para dar credenciais a uma pessoa já cadastrada. Você define as permissões no mesmo momento.' },
       { title: '🍽️ Cardápio e Calendário', text: 'Edite o cardápio semanal e o calendário de aulas/eventos. O calendário compartilhado aparece para todos os usuários.' },
-      { title: '👥 Abas da Direita', text: 'As abas Alunos, Responsáveis, Professores e Secretaria listam todos os cadastros. Clique em qualquer um para editar.' },
-      { title: '⚙️ Gerenciar Permissões', text: 'Acesse via aba "Logins" (clique em um usuário) para ajustar o que cada login pode fazer. O Admin sempre tem todas as permissões.' },
+      { title: '👥 Abas da Direita', text: 'As abas Alunos, Responsáveis, Professores, Secretaria e Logins listam todos os cadastros. Clique em qualquer um para editar.' },
+      { title: '⚙️ Permissões', text: 'Na aba "Logins", clique em um usuário para ajustar o que ele pode fazer. O Admin sempre tem todas as permissões.' },
       { title: '👤 Seus Dados', text: 'Clique no seu nome no topo para ver seus dados e alterar sua senha.' }
     ]
   };
@@ -177,17 +187,29 @@ const CrecheNowNotifications = (() => {
       c.innerHTML = list.length ? list.map((n, i) => `
         <div class="carousel-item ${i === 0 ? 'active' : ''}">
           <div class="notify-card ${!isSecretary && isUnread(n, s) ? 'unread' : ''}" data-type="${esc(n.type)}">
-            <div class="d-flex justify-content-between align-items-start mb-1"><h5 class="fw-bold mb-0">${esc(n.title)}</h5>
-            <span class="badge ${!isSecretary && isUnread(n, s) ? 'bg-warning text-dark' : 'bg-secondary'}">${!isSecretary && isUnread(n, s) ? 'Novo' : (isSecretary ? 'Enviado' : 'Lido')}</span></div>
-            <p class="text-muted mb-1 notify-body">${esc(n.body)}</p>${!isSecretary ? responseZoneHTML(n, s) : ''}
-            <div class="d-flex justify-content-between align-items-center mt-auto gap-2"><small class="text-muted">${utils.formatDateTimeBR(n.date)}</small>
-            ${!isSecretary && isUnread(n, s) ? `<button class="btn btn-sm btn-outline-success" data-action="mark-read" data-item-id="${n.id}">Marcar lido</button>` : ''}
-            ${isSecretary ? `<button class="btn btn-sm btn-outline-primary" data-action="open-notice-edit" data-id="${n.id}">Editar</button>
-            <button class="btn btn-sm btn-outline-danger" data-action="delete-notice" data-id="${n.id}">Apagar</button>
-            <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>` : ''}
-            ${s?.role === 'teacher' && n.target_class && (n.target_class === 'all' || n.target_class === s.class) ? `<button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>` : ''}</div>
-          </div></div>`).join('')
-        : '<div class="carousel-item active"><div class="notify-card"><div class="text-center text-muted">Nenhum comunicado encontrado.</div></div></div>';
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <h5 class="fw-bold mb-0" title="${esc(n.title)}">${esc(n.title)}</h5>
+              <span class="badge ${!isSecretary && isUnread(n, s) ? 'bg-warning text-dark' : 'bg-secondary'}">
+                ${!isSecretary && isUnread(n, s) ? 'Novo' : (isSecretary ? 'Enviado' : 'Lido')}
+              </span>
+            </div>
+            <p class="text-muted mb-1 notify-body" title="Clique para ver o comunicado completo">${esc(n.body)}</p>
+            ${!isSecretary ? responseZoneHTML(n, s, true) : ''}
+            <div class="notify-footer d-flex justify-content-between align-items-center gap-2">
+              <small class="text-muted">${utils.formatDateTimeBR(n.date)}</small>
+              ${!isSecretary && isUnread(n, s) ? `<button class="btn btn-sm btn-outline-success" data-action="mark-read" data-item-id="${n.id}">Marcar lido</button>` : ''}
+              ${isSecretary ? `
+                <button class="btn btn-sm btn-outline-primary" data-action="open-notice-edit" data-id="${n.id}">Editar</button>
+                <button class="btn btn-sm btn-outline-danger" data-action="delete-notice" data-id="${n.id}">Apagar</button>
+                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>
+              ` : ''}
+              ${s?.role === 'teacher' && n.target_class && (n.target_class === 'all' || n.target_class === s.class) ? `
+                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>`).join('')
+      : '<div class="carousel-item active"><div class="notify-card"><div class="text-center text-muted">Nenhum comunicado encontrado.</div></div></div>';
       refreshCarousel(containerId.replace('inner-', ''));
     } catch (err) { showToast('Erro ao carregar comunicados: ' + err.message, 'danger'); }
   };
@@ -301,7 +323,6 @@ const CrecheNowNotifications = (() => {
     let html = `<div class="mb-2"><small class="fw-bold">Dias padrão da semana:</small><div class="d-flex flex-wrap gap-2 mt-1">` +
       WEEKDAYS_LONG.map((label, idx) => `<div class="form-check form-check-inline"><input class="form-check-input school-day-check" type="checkbox" value="${idx}" id="sc-day-${idx}" ${schoolDays.includes(idx) ? 'checked' : ''}><label class="form-check-label small" for="sc-day-${idx}">${WEEKDAYS[idx]}</label></div>`).join('') +
       `<button type="button" class="btn btn-sm btn-outline-success" data-action="save-school-days">Salvar dias padrão</button></div></div>` + navBar('sc', view, ref, MODES);
-    
     if (view === 'week') {
       utils.getWeekDates(utils.mondayOf(ref)).forEach(d => {
         const on = store.isSchoolDaySync(d);
@@ -330,7 +351,6 @@ const CrecheNowNotifications = (() => {
       }
       html += '</div>';
     }
-    
     html += `<hr><h6 class="small fw-bold">Eventos do calendário</h6>
       <div class="d-flex gap-2 mb-2"><select class="form-select form-select-sm" id="ev-type">${Object.entries(EVENT_TYPES).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
       <input type="date" class="form-control form-control-sm" id="ev-date" value="${utils.todayISO()}">
@@ -405,49 +425,40 @@ const CrecheNowNotifications = (() => {
     openModal('routineModal');
   };
 
-const renderTeacherDashboard = async () => {
-  const s = await getSession();
-  if (!s || s.role !== 'teacher') return;
-
-  const allStudents = await store.getStudents();
-  const students = allStudents.filter(x => x.class_ === s.class);
-
-  const sel = el('routineStudentSelect');
-  if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' +
-    students.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
-
-  const list = el('teacher-students-list');
-  if (list) {
-    const today = utils.todayISO();
-    const allRoutines = await store.getRoutines();
-    const rows = [];
-    for (const x of students) {
-      const r = allRoutines.find(y => y.student_id === x.id && y.date.startsWith(today));
-      const st = !r ? '<span class="text-muted small">—</span>'
-                    : r.attendance ? '<span class="text-success">Presente</span>'
-                    : '<span class="text-danger">Falta</span>';
-      const allergyIcon = (x.allergies && x.allergies.trim()) ? ' ⚠️' : '';
-      rows.push(`<tr data-action="open-student-view" data-id="${x.person_id}" style="cursor:pointer"
-        title="${esc(x.allergies || '')}">
-        <td class="small">${esc(x.name)}${allergyIcon}</td>
-        <td>${st}</td></tr>`);
+  const renderTeacherDashboard = async () => {
+    const s = await getSession();
+    if (!s || s.role !== 'teacher') return;
+    const allStudents = await store.getStudents();
+    const students = allStudents.filter(x => x.class_ === s.class);
+    const sel = el('routineStudentSelect');
+    if (sel) sel.innerHTML = '<option value="">Escolha um aluno...</option>' + students.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('');
+    const list = el('teacher-students-list');
+    if (list) {
+      const today = utils.todayISO();
+      const allRoutines = await store.getRoutines();
+      const rows = [];
+      for (const x of students) {
+        const r = allRoutines.find(y => y.student_id === x.id && y.date.startsWith(today));
+        const st = !r ? '<span class="text-muted small">—</span>' : r.attendance ? '<span class="text-success">Presente</span>' : '<span class="text-danger">Falta</span>';
+        const allergyIcon = (x.allergies && x.allergies.trim()) ? ' ⚠️' : '';
+        rows.push(`<tr data-action="open-student-view" data-id="${x.person_id}" style="cursor:pointer" title="${esc(x.allergies || '')}">
+          <td class="small">${esc(x.name)}${allergyIcon}</td><td>${st}</td></tr>`);
+      }
+      list.innerHTML = rows.join('');
     }
-    list.innerHTML = rows.join('');
-  }
-
-  const allergyList = el('teacher-allergy-list');
-  if (allergyList) {
-    const allergicStudents = students.filter(x => x.allergies && x.allergies.trim());
-    if (allergicStudents.length === 0) {
-      allergyList.innerHTML = '<span class="text-success">✅ Nenhuma alergia registrada na turma.</span>';
-    } else {
-      allergyList.innerHTML = allergicStudents.map(x => `
-        <div class="allergy-alert mb-1">
-          <strong>${esc(x.name)}</strong>: ${esc(x.allergies)}
-        </div>`).join('');
+    const allergyList = el('teacher-allergy-list');
+    if (allergyList) {
+      const allergicStudents = students.filter(x => x.allergies && x.allergies.trim());
+      if (allergicStudents.length === 0) {
+        allergyList.innerHTML = '<span class="text-success">✅ Nenhuma alergia registrada na turma.</span>';
+      } else {
+        allergyList.innerHTML = allergicStudents.map(x => `
+          <div class="allergy-alert mb-1">
+            <strong>${esc(x.name)}</strong>: ${esc(x.allergies)}
+          </div>`).join('');
+      }
     }
-  }
-};
+  };
 
   const updateInboxBadge = async () => {
     const b = el('inboxBadge'); if (!b) return;
@@ -540,6 +551,39 @@ const renderTeacherDashboard = async () => {
     openModal('noticeResponsesModal');
   };
 
+  const openNoticeFull = async (id) => {
+    const notifs = await store.getNotifications();
+    const n = notifs.find(x => x.id === +id);
+    if (!n) return showToast('Comunicado não encontrado.', 'danger');
+    const s = await getSession();
+    el('noticeFullTitle').textContent = n.title;
+    el('noticeFullMeta').innerHTML = `
+      <span class="badge bg-${n.type === 'Eventos' ? 'success' : n.type === 'Avisos' ? 'primary' : 'warning'} text-${n.type === 'Avisos' ? 'white' : 'dark'} me-2">${esc(n.type)}</span>
+      <span class="text-muted">${utils.formatDateTimeBR(n.date)}</span>
+      ${n.target_class && n.target_class !== 'all' ? `<span class="badge bg-info ms-2">Turma ${esc(n.target_class)}</span>` : ''}`;
+    el('noticeFullBody').textContent = n.body;
+    const responseArea = el('noticeFullResponseArea');
+    if (s?.role === 'parent' && n.response_type) {
+      if (n.response_type === 'Sim/Não') {
+        responseArea.innerHTML = `<div class="notice-full-response">
+          <label class="form-label small fw-bold">Responder:</label>
+          <div class="d-flex gap-2">
+            <button class="btn btn-outline-success flex-fill" data-action="respond" data-notice="${n.id}" data-value="sim">✅ Sim</button>
+            <button class="btn btn-outline-danger flex-fill" data-action="respond" data-notice="${n.id}" data-value="nao">❌ Não</button>
+          </div></div>`;
+      } else {
+        responseArea.innerHTML = responseZoneHTML(n, s, false);
+      }
+    } else {
+      responseArea.innerHTML = '';
+    }
+    if (s?.role === 'parent' && !store.isRead(n, s.personId)) {
+      await store.markAsRead(n.id);
+      await renderFeed(activeFilter());
+    }
+    openModal('noticeFullModal');
+  };
+
   const renderAgendaEditor = async () => {
     const box = el('agendaEditorContainer'); const modal = el('agendaEditorModal'); if (!box) return;
     const weekStart = modal.dataset.week || utils.toISODate(utils.getWeekStart());
@@ -595,9 +639,11 @@ const renderTeacherDashboard = async () => {
       <dt class="col-5">Observações</dt><dd class="col-7">${esc(s.observations || '—')}</dd></dl>
       <hr><h6 class="small fw-bold mb-2">👨‍👩‍👧 Responsáveis</h6>${parentsHtml}
       <hr>
-      <div class="d-flex gap-2">
-        <button class="btn btn-outline-primary btn-sm flex-fill" data-action="print-day" data-id="${s.id}">🖨️ Imprimir dia</button>
-        <button class="btn btn-outline-secondary btn-sm flex-fill" data-action="print-week" data-id="${s.id}">📅 Imprimir semana</button>
+      <div class="d-grid gap-2">
+        <button class="btn btn-outline-primary btn-sm" data-action="preview-report" data-id="${s.id}" data-period="day">📄 Visualizar relatório do dia</button>
+        <button class="btn btn-outline-primary btn-sm" data-action="preview-report" data-id="${s.id}" data-period="week">📄 Visualizar relatório da semana</button>
+        <button class="btn btn-outline-primary btn-sm" data-action="preview-report" data-id="${s.id}" data-period="month">📄 Visualizar relatório do mês</button>
+        <button class="btn btn-outline-primary btn-sm" data-action="preview-report" data-id="${s.id}" data-period="year">📄 Visualizar relatório do ano</button>
       </div>`;
     openModal('studentViewModal');
   };
@@ -632,14 +678,12 @@ const renderTeacherDashboard = async () => {
 
   const renderPersonEdit = async (id) => {
     const p = await store.getPerson(id); if (!p) return;
-    let html = `<input type="hidden" id="pe-id" value="${p.id}">
-      <div class="mb-3"><label class="form-label small fw-bold">Nome</label><input type="text" class="form-control" id="pe-name" value="${esc(p.name)}" disabled></div>
+    let html = `<input type="hidden" id="pe-id" value="${p.id}"><div class="mb-3"><label class="form-label small fw-bold">Nome</label><input type="text" class="form-control" id="pe-name" value="${esc(p.name)}" disabled></div>
       <div class="row"><div class="col-md-6 mb-3"><label class="form-label small fw-bold">Nascimento</label><input type="date" class="form-control" id="pe-birth" value="${p.birth_date || ''}" disabled></div>
       <div class="col-md-6 mb-3"><label class="form-label small fw-bold">Telefone</label><input type="text" class="form-control" id="pe-phone" value="${esc(p.phone || '')}" disabled></div></div>
       <div class="mb-3"><label class="form-label small fw-bold">E-mail</label><input type="email" class="form-control" id="pe-email" value="${esc(p.email || '')}" disabled></div>
       <div class="mb-3"><label class="form-label small fw-bold">Função/Cargo</label><input type="text" class="form-control" id="pe-job" value="${esc(p.job_title || '')}" placeholder="ex: Coordenador" disabled></div>`;
     if (p.type === 'teacher') html += `<div class="mb-3"><label class="form-label small fw-bold">Turma que leciona</label><select class="form-select" id="pe-class" disabled><option value="A" ${p.class_ === 'A' ? 'selected' : ''}>A</option><option value="B" ${p.class_ === 'B' ? 'selected' : ''}>B</option></select></div>`;
-    
     if (p.type === 'parent') {
       const children = p.children || [];
       const childrenHtml = children.length
@@ -652,7 +696,6 @@ const renderTeacherDashboard = async () => {
         <button type="button" class="btn btn-sm btn-outline-primary mb-3" data-action="link-child-to-parent" data-parent-id="${p.id}">+ Vincular criança existente</button>
         <div id="link-child-container"></div>`;
     }
-    
     html += `<div class="d-flex gap-2 mt-3">
       <button type="button" class="btn btn-warning flex-fill" data-action="toggle-edit-person" id="btn-edit-person">✏️ Editar</button>
       <button type="button" class="btn btn-success flex-fill d-none" data-action="update-person" id="btn-save-person">💾 Salvar</button>
@@ -797,7 +840,7 @@ const renderTeacherDashboard = async () => {
         showToast('Funcionário cadastrado!', 'success');
       }
       closeModal('staffManagementModal');
-      await renderStudentManagement(); await renderParentsList(); await renderTeachersList(); await renderStaffList(); await renderSecretaryList();
+      await renderStudentManagement(); await renderParentsList(); await renderTeachersList(); await renderSecretaryList(); await renderLoginsList();
     } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
   };
 
@@ -863,7 +906,7 @@ const renderTeacherDashboard = async () => {
       const roleLabel = { secretary: '🗂️', teacher: '👩‍🏫', parent: '👨‍👩‍👧' };
       body.innerHTML = users.map(u => {
         const perms = u.permissions || {};
-        const isAdmin = u.role === 'secretary' && !u.is_junior && !u.email?.includes('+');
+        const isAdmin = u.role === 'secretary' && !u.is_junior;
         const allowed = PERMS_BY_ROLE[u.role] || ALL_PERMS;
         return `<div class="card mb-3 border" ${focusId && +focusId === u.id ? 'id="perm-focus"' : ''}>
           <div class="card-header bg-light d-flex justify-content-between align-items-center">
@@ -964,91 +1007,130 @@ const renderTeacherDashboard = async () => {
     if (!s) return showToast('Aluno não encontrado.', 'danger');
     const routines = await store.getRoutinesByStudent(studentId);
     const today = new Date();
+    const sameDay = (iso1, iso2) => {
+      const d1 = new Date(iso1); const d2 = new Date(iso2);
+      return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
+    };
+    const inSameWeek = (iso, weekDates) => weekDates.some(d => sameDay(iso, d));
+    const inSameMonth = (iso, y, m) => { const d = new Date(iso); return d.getFullYear() === y && d.getMonth() === m; };
     let routinesFiltered = [];
     let title = '';
     let periodLabel = '';
-    
     if (period === 'day') {
-      const iso = utils.todayISO();
-      routinesFiltered = routines.filter(r => r.date.startsWith(iso));
-      title = `Relatório Diário — ${utils.formatDateBR(iso)}`;
-      periodLabel = 'Dia';
+      routinesFiltered = routines.filter(r => sameDay(r.date, today));
+      title = `Relatório Diário — ${utils.formatDateBR(utils.todayISO())}`;
+      periodLabel = 'dia';
     } else if (period === 'week') {
       const week = utils.getWeekDates();
-      routinesFiltered = routines.filter(r => week.some(d => r.date.startsWith(d)));
+      routinesFiltered = routines.filter(r => inSameWeek(r.date, week));
       title = `Relatório Semanal — ${utils.formatDateBR(week[0])} a ${utils.formatDateBR(week[5])}`;
-      periodLabel = 'Semana';
+      periodLabel = 'semana';
     } else if (period === 'month') {
-      const monthDates = utils.getMonthDates(today.getFullYear(), today.getMonth());
-      routinesFiltered = routines.filter(r => monthDates.some(d => r.date.startsWith(d)));
+      routinesFiltered = routines.filter(r => inSameMonth(r.date, today.getFullYear(), today.getMonth()));
       title = `Relatório Mensal — ${MONTH_NAMES[today.getMonth()]} ${today.getFullYear()}`;
-      periodLabel = 'Mês';
+      periodLabel = 'mês';
     } else if (period === 'year') {
-      routinesFiltered = routines.filter(r => r.date.startsWith(today.getFullYear().toString()));
+      routinesFiltered = routines.filter(r => new Date(r.date).getFullYear() === today.getFullYear());
       title = `Relatório Anual — ${today.getFullYear()}`;
-      periodLabel = 'Ano';
+      periodLabel = 'ano';
     }
-    
-    if (!routinesFiltered.length) return showToast(`Nenhum registro de rotina para este ${periodLabel.toLowerCase()}.`, 'warning');
-    
+    if (!routinesFiltered.length) {
+      const todayWeekday = new Date().getDay();
+      const isWeekend = todayWeekday === 0 || todayWeekday === 6;
+      const weekdayName = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][todayWeekday];
+      el('printPreviewBody').innerHTML = `
+        <div class="text-center py-4">
+          <div style="font-size:4rem">${isWeekend ? '🏖️' : '📭'}</div>
+          <h4 class="mt-3">Nenhum registro encontrado</h4>
+          <p class="text-muted">Não há rotina registrada para este ${periodLabel}.</p>
+          ${isWeekend && period === 'day' ? `<div class="alert alert-info mt-3"><strong>Hoje é ${weekdayName}</strong> — dia sem aula no sistema.<br>Tente imprimir a <strong>semana</strong> para ver os registros de segunda a sexta.</div>` : `<p class="small text-muted">O professor da turma ainda não registrou a rotina de <strong>${esc(s.name)}</strong> para este período. Tente novamente mais tarde ou escolha outro período.</p>`}
+          <button class="btn btn-outline-secondary mt-3" data-close="printPreviewModal">Voltar</button>
+        </div>`;
+      openModal('printPreviewModal');
+      return;
+    }
     const parents = s.parents || [];
+    const parentsHtml = parents.map(p => `<span class="badge bg-light text-dark me-1">${esc(p.name)} (${esc(p.relationship || 'Resp.')})</span>`).join('') || '<em class="text-muted">—</em>';
+    let contentHtml = '';
+    if (period === 'day') {
+      const r = routinesFiltered[0];
+      const q = r.questions || {};
+      const ic = v => v === 'sim' ? '<span class="text-success fw-bold">✅ Sim</span>' : '<span class="text-danger fw-bold">❌ Não</span>';
+      contentHtml = `<div class="preview-day">
+        <div class="info-row"><strong>Presença:</strong> ${r.attendance ? '<span class="text-success">✅ Presente</span>' : '<span class="text-danger">❌ Falta</span>'}</div>
+        ${r.attendance ? `<div class="info-row"><strong>Prestou atenção?</strong> ${ic(q.attention)}</div>
+          <div class="info-row"><strong>Fez os deveres?</strong> ${ic(q.homework)}</div>
+          <div class="info-row"><strong>Se deu bem com colegas?</strong> ${ic(q.peers)}</div>
+          <div class="info-row"><strong>Comeu toda a comida?</strong> ${ic(q.food)}</div>
+          ${r.comment ? `<div class="comment-box"><strong>Comentário do professor:</strong><br>${esc(r.comment)}</div>` : '<div class="text-muted fst-italic mt-2">Sem comentários adicionais.</div>'}
+        ` : '<div class="alert alert-warning mt-3">A criança não compareceu hoje.</div>'}
+      </div>`;
+    } else {
+      const groupByMonth = period === 'year';
+      const months = {};
+      routinesFiltered.forEach(r => { const m = new Date(r.date).getMonth(); if (!months[m]) months[m] = []; months[m].push(r); });
+      const tableRows = (rs) => rs.map(r => {
+        const q = r.questions || {};
+        const ic = v => v === 'sim' ? '✅' : (v === 'nao' ? '❌' : '—');
+        return `<tr><td>${utils.formatDateBR(r.date)}</td><td>${r.attendance ? '✅' : '❌'}</td><td>${r.attendance ? ic(q.attention) : '—'}</td><td>${r.attendance ? ic(q.homework) : '—'}</td><td>${r.attendance ? ic(q.peers) : '—'}</td><td>${r.attendance ? ic(q.food) : '—'}</td><td>${esc(r.comment || '—')}</td></tr>`;
+      }).join('');
+      if (groupByMonth) {
+        contentHtml = Object.entries(months).map(([m, rs]) => `<h4 class="mt-3 mb-2">${MONTH_NAMES[+m]} ${today.getFullYear()}</h4><table class="preview-table"><thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead><tbody>${tableRows(rs)}</tbody></table>`).join('');
+      } else {
+        contentHtml = `<table class="preview-table"><thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead><tbody>${tableRows(routinesFiltered)}</tbody></table>`;
+      }
+    }
+    el('printPreviewBody').innerHTML = `
+      <div class="preview-header"><h3 class="mb-1">${esc(s.name)}</h3><div class="text-muted small">Turma ${esc(s.class_ || '—')} • ${title}</div></div>
+      <div class="preview-info">
+        <div><strong>Nascimento:</strong> ${utils.formatDateBR(s.birth_date)}</div>
+        <div><strong>Sexo:</strong> ${esc(s.sex === 'M' ? 'Masculino' : s.sex === 'F' ? 'Feminino' : '—')}</div>
+        <div><strong>Alergias:</strong> ${esc(s.allergies || 'Nenhuma registrada')}</div>
+        <div><strong>Responsáveis:</strong> ${parentsHtml}</div>
+      </div>
+      <h4 class="mt-3 mb-2">${esc(title)}</h4>
+      ${contentHtml}
+      <div class="preview-footer"><small class="text-muted">Gerado em ${utils.formatDateTimeBR(new Date().toISOString())} • CrecheNow</small></div>
+      <div class="d-flex gap-2 mt-4">
+        <button class="btn btn-outline-secondary flex-fill" data-close="printPreviewModal">← Voltar</button>
+        <button class="btn btn-primary flex-fill" id="btn-do-print">🖨️ Imprimir / Salvar PDF</button>
+      </div>`;
+    el('btn-do-print').onclick = () => doPrint(studentId, period, s, routinesFiltered, title, parents);
+    openModal('printPreviewModal');
+  };
+
+  const doPrint = (studentId, period, s, routinesFiltered, title, parents) => {
+    const today = new Date();
     const parentsHtml = parents.map(p => `<div><strong>${esc(p.name)}</strong> (${esc(p.relationship || 'Responsável')})</div>`).join('');
-    
     let contentHtml = '';
     if (period === 'day') {
       const r = routinesFiltered[0];
       const q = r.questions || {};
       const ic = v => v === 'sim' ? '✅ Sim' : '❌ Não';
-      contentHtml = `
-        <div class="day-report">
-          <div class="info-row"><strong>Presença:</strong> ${r.attendance ? '✅ Presente' : '❌ Falta'}</div>
-          ${r.attendance ? `
-          <div class="info-row"><strong>Atenção:</strong> ${ic(q.attention)}</div>
+      contentHtml = `<div class="day-report">
+        <div class="info-row"><strong>Presença:</strong> ${r.attendance ? '✅ Presente' : '❌ Falta'}</div>
+        ${r.attendance ? `<div class="info-row"><strong>Atenção:</strong> ${ic(q.attention)}</div>
           <div class="info-row"><strong>Deveres:</strong> ${ic(q.homework)}</div>
           <div class="info-row"><strong>Colegas:</strong> ${ic(q.peers)}</div>
           <div class="info-row"><strong>Alimentação:</strong> ${ic(q.food)}</div>
-          ${r.comment ? `<div class="comment-box"><strong>Comentário:</strong> ${esc(r.comment)}</div>` : ''}` : '<div class="info-row">A criança não compareceu hoje.</div>'}
-        </div>`;
-    } else if (period === 'week') {
-      contentHtml = `<table class="week-table">
-        <thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead>
-        <tbody>${routinesFiltered.map(r => {
-          const q = r.questions || {};
-          const ic = v => v === 'sim' ? '✅' : (v === 'nao' ? '❌' : '—');
-          return `<tr><td>${utils.formatDateBR(r.date)}</td>
-            <td>${r.attendance ? '✅' : '❌'}</td>
-            <td>${r.attendance ? ic(q.attention) : '—'}</td>
-            <td>${r.attendance ? ic(q.homework) : '—'}</td>
-            <td>${r.attendance ? ic(q.peers) : '—'}</td>
-            <td>${r.attendance ? ic(q.food) : '—'}</td>
-            <td>${esc(r.comment || '—')}</td></tr>`;
-        }).join('')}</tbody></table>`;
+          ${r.comment ? `<div class="comment-box"><strong>Comentário:</strong> ${esc(r.comment)}</div>` : ''}
+        ` : '<div class="info-row">A criança não compareceu hoje.</div>'}
+      </div>`;
     } else {
+      const groupByMonth = period === 'year';
       const months = {};
-      routinesFiltered.forEach(r => {
-        const m = new Date(r.date).getMonth();
-        if (!months[m]) months[m] = [];
-        months[m].push(r);
-      });
-      contentHtml = Object.entries(months).map(([m, rs]) => `
-        <div class="month-page">
-          <h3>${MONTH_NAMES[+m]} ${today.getFullYear()}</h3>
-          <table class="month-table">
-            <thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead>
-            <tbody>${rs.map(r => {
-              const q = r.questions || {};
-              const ic = v => v === 'sim' ? '✅' : (v === 'nao' ? '❌' : '—');
-              return `<tr><td>${utils.formatDateBR(r.date)}</td>
-                <td>${r.attendance ? '✅' : '❌'}</td>
-                <td>${r.attendance ? ic(q.attention) : '—'}</td>
-                <td>${r.attendance ? ic(q.homework) : '—'}</td>
-                <td>${r.attendance ? ic(q.peers) : '—'}</td>
-                <td>${r.attendance ? ic(q.food) : '—'}</td>
-                <td>${esc(r.comment || '—')}</td></tr>`;
-            }).join('')}</tbody></table>
-        </div>`).join('');
+      routinesFiltered.forEach(r => { const m = new Date(r.date).getMonth(); if (!months[m]) months[m] = []; months[m].push(r); });
+      const tableRows = (rs) => rs.map(r => {
+        const q = r.questions || {};
+        const ic = v => v === 'sim' ? '✅' : (v === 'nao' ? '❌' : '—');
+        return `<tr><td>${utils.formatDateBR(r.date)}</td><td>${r.attendance ? '✅' : '❌'}</td><td>${r.attendance ? ic(q.attention) : '—'}</td><td>${r.attendance ? ic(q.homework) : '—'}</td><td>${r.attendance ? ic(q.peers) : '—'}</td><td>${r.attendance ? ic(q.food) : '—'}</td><td>${esc(r.comment || '—')}</td></tr>`;
+      }).join('');
+      if (groupByMonth) {
+        contentHtml = Object.entries(months).map(([m, rs]) => `<div class="month-page"><h3>${MONTH_NAMES[+m]} ${today.getFullYear()}</h3><table><thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead><tbody>${tableRows(rs)}</tbody></table></div>`).join('');
+      } else {
+        contentHtml = `<table><thead><tr><th>Data</th><th>Presença</th><th>Atenção</th><th>Deveres</th><th>Colegas</th><th>Alimentação</th><th>Comentário</th></tr></thead><tbody>${tableRows(routinesFiltered)}</tbody></table>`;
+      }
     }
-    
     const printHTML = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
       <title>${esc(title)} — ${esc(s.name)}</title>
       <style>
@@ -1070,11 +1152,6 @@ const renderTeacherDashboard = async () => {
         .month-page { page-break-after: always; }
         .month-page:last-child { page-break-after: auto; }
         .footer { margin-top: 1.5rem; text-align: center; font-size: .75rem; color: #999; border-top: 1px solid #eee; padding-top: .5rem; }
-        .no-print { text-align: center; margin-top: 1.5rem; }
-        .no-print button { padding: .5rem 1.2rem; margin: 0 .3rem; border: none; border-radius: 5px; cursor: pointer; font-size: .95rem; }
-        .btn-print { background: #2a66b4; color: #fff; }
-        .btn-close { background: #eee; color: #333; }
-        @media print { .no-print { display: none; } }
       </style></head><body>
       <div class="header"><h1>CRECHENOW — ${esc(title)}</h1><p>Gerado em ${utils.formatDateTimeBR(new Date().toISOString())}</p></div>
       <div class="student-info">
@@ -1084,16 +1161,71 @@ const renderTeacherDashboard = async () => {
       <h2>${esc(title)}</h2>
       ${contentHtml}
       <div class="footer">CrecheNow — Agenda Eletrônica • Documento gerado automaticamente</div>
-      <div class="no-print">
-        <button class="btn-print" onclick="window.print()">🖨️ Imprimir / Salvar PDF</button>
-        <button class="btn-close" onclick="window.close()">Fechar</button>
-      </div></body></html>`;
-    
+      </body></html>`;
     const w = window.open('', '_blank', 'width=900,height=1000');
     if (!w) return showToast('Permita pop-ups para imprimir.', 'warning');
     w.document.write(printHTML);
     w.document.close();
     w.focus();
+    setTimeout(() => { try { w.print(); } catch {} }, 400);
+  };
+
+  const renderMessageForm = async () => {
+    const s = await getSession(); const c = el('messageFormBody'); if (!c) return;
+    let recipients = [];
+    if (s.role === 'parent') {
+      const cls = await getMyClasses(); const teachers = await store.getTeachers();
+      recipients = teachers.filter(t => cls.includes(t.class_)).map(t => ({ id: t.person_id, label: `Prof. ${t.name} (Turma ${t.class_})` }));
+      (await store.getPeople()).filter(p => p.type === 'secretary').forEach(p => recipients.push({ id: p.id, label: `Secretaria — ${p.name}` }));
+    } else if (s.role === 'teacher') {
+      const students = await store.getStudents();
+      for (const st of students.filter(x => x.class_ === s.class)) for (const p of (st.parents || [])) recipients.push({ id: p.person_id || p.id, label: `${p.name} (resp. de ${st.name})`, childId: st.id });
+    } else {
+      (await store.getTeachers()).forEach(t => recipients.push({ id: t.person_id, label: `Prof. ${t.name} (Turma ${t.class_})` }));
+      (await store.getParents()).forEach(p => recipients.push({ id: p.person_id, label: `${p.name} (responsável)` }));
+    }
+    c.innerHTML = `<div class="mb-3"><label class="form-label small fw-bold">Destinatário</label><select class="form-select" id="mf-recipient"><option value="">Escolha...</option>${recipients.map(r => `<option value="${r.id}" data-child="${r.childId || ''}">${esc(r.label)}</option>`).join('')}</select></div>
+      <div class="mb-3"><label class="form-label small fw-bold">Mensagem</label><textarea class="form-control" id="mf-message" rows="5"></textarea></div>
+      <button type="button" class="btn btn-success w-100" data-action="send-message">Enviar Recado</button>`;
+  };
+
+  const renderInbox = async (tab = 'received') => {
+    const c = el('inbox-content'); if (!c) return;
+    const s = await getSession(); const msgs = await store.getMessages();
+    if (tab === 'received') {
+      let html = '';
+      if (s.role === 'parent' || s.role === 'teacher') {
+        const notifs = await store.getNotifications(); const cls = await getMyClasses();
+        const filtered = notifs.filter(n => !cls || !n.target_class || n.target_class === 'all' || cls.includes(n.target_class));
+        html += filtered.map(n => `<div class="message-item ${isUnread(n, s) ? 'unread' : ''}"><div class="msg-header"><strong>[Comunicado] ${esc(n.title)}</strong><small>${utils.formatDateTimeBR(n.date)}</small></div>
+          <div class="msg-body">${esc(n.body)}</div>${responseZoneHTML(n, s, false)}
+          ${isUnread(n, s) ? `<button class="btn btn-sm btn-success mt-2" data-action="mark-read" data-item-id="${n.id}">Marcar como lido</button>` : '<span class="badge bg-success mt-2">Lido</span>'}</div>`).join('');
+      }
+      const map = new Map();
+      msgs.filter(m => m.to_person_id === s.personId).forEach(m => { const t = m.thread_id || ('solo_' + m.id); if (!map.has(t)) map.set(t, []); map.get(t).push(m); });
+      const sorted = [...map.entries()].sort((a, b) => new Date(b[1][b[1].length - 1].date) - new Date(a[1][a[1].length - 1].date));
+      html += sorted.map(([tid, list]) => { const last = list[list.length - 1]; const unread = list.filter(m => !m.read).length;
+        return `<div class="message-item ${unread ? 'unread' : ''}"><div class="msg-header"><strong>Conversa com ${esc(last.from_name)}</strong><small>${utils.formatDateTimeBR(last.date)}</small></div>
+        <div class="msg-body">${esc(last.message)}</div><div class="mt-2 d-flex gap-2 align-items-center"><button class="btn btn-sm btn-success" data-action="open-thread" data-thread="${tid}">Abrir e responder</button>${unread ? `<span class="badge bg-danger">${unread} nova(s)</span>` : ''}</div></div>`; }).join('');
+      c.innerHTML = html || '<p class="text-center text-muted py-3">Nada recebido.</p>';
+    } else {
+      const sent = msgs.filter(m => m.from_person_id === s.personId).sort((a, b) => new Date(b.date) - new Date(a.date));
+      c.innerHTML = sent.length ? sent.map(m => `<div class="message-item sent"><div class="msg-header"><strong>Para: ${esc(m.to_name)}</strong><small>${utils.formatDateTimeBR(m.date)}</small></div><div class="msg-body">${esc(m.message)}</div><button class="btn btn-sm btn-outline-success mt-2" data-action="open-thread" data-thread="${m.thread_id || ('solo_' + m.id)}">Abrir conversa</button></div>`).join('') : '<p class="text-center text-muted py-3">Nada enviado.</p>';
+    }
+  };
+
+  const openThread = async (tid) => {
+    const s = await getSession(); const allMsgs = await store.getMessages();
+    const list = allMsgs.filter(m => (m.thread_id || ('solo_' + m.id)) === tid).sort((a, b) => new Date(a.date) - new Date(b.date));
+    if (!list.length) return;
+    await Promise.all(list.filter(m => m.to_person_id === s.personId && !m.read).map(m => store.markMessageAsRead(m.id)));
+    const otherId = list.find(m => m.from_person_id !== s.personId)?.from_person_id || list[0].to_person_id;
+    const other = await store.getPerson(otherId);
+    el('threadModalBody').innerHTML = `<h6 class="small fw-bold mb-2">Conversa com ${esc(other?.name || '?')}</h6><div class="thread-list mb-3">` +
+      list.map(m => `<div class="thread-bubble ${m.from_person_id === s.personId ? 'mine' : ''}"><small class="text-muted">${esc(m.from_name)} • ${utils.formatDateTimeBR(m.date)}</small><div>${esc(m.message)}</div></div>`).join('') +
+      `</div><textarea class="form-control mb-2" id="thread-reply" rows="3" placeholder="Escreva sua resposta..."></textarea>
+      <button class="btn btn-success w-100" data-action="send-reply" data-thread="${tid}" data-to="${otherId}">Enviar resposta</button>`;
+    openModal('threadModal'); await updateInboxBadge();
   };
 
   const ACTIONS = {
@@ -1113,7 +1245,27 @@ const renderTeacherDashboard = async () => {
     },
     'mark-read': async (t) => { await store.markAsRead(+t.dataset.itemId); await renderFeed(activeFilter()); await renderInbox(activeTab()); await updateInboxBadge(); },
     'respond': async (t) => { await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'yesno', value: t.dataset.value }); showToast('Resposta enviada.'); await renderFeed(activeFilter()); },
-    'respond-text': async (t) => { const v = t.closest('.response-zone').querySelector('[data-role="response-text"]').value.trim(); if (!v) return showToast('Escreva sua resposta.', 'warning'); await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'text', value: v }); showToast('Resposta enviada.'); await renderFeed(activeFilter()); },
+    'respond-text': async (t) => {
+      const input = t.closest('.response-zone')?.querySelector('[data-role="response-text"]') || el('notice-full-response-text');
+      const v = input?.value.trim();
+      if (!v) return showToast('Escreva sua resposta.', 'warning');
+      try {
+        await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'text', value: v });
+        showToast('Resposta enviada!', 'success');
+        if (el('noticeFullModal')?.classList.contains('active')) closeModal('noticeFullModal');
+        await renderFeed(activeFilter());
+      } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
+    },
+    'respond-text-full': async (t) => {
+      const v = el('notice-full-response-text').value.trim();
+      if (!v) return showToast('Escreva sua resposta.', 'warning');
+      try {
+        await store.addNoticeResponse({ notice_id: +t.dataset.notice, kind: 'text', value: v });
+        showToast('Resposta enviada!', 'success');
+        closeModal('noticeFullModal');
+        await renderFeed(activeFilter());
+      } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
+    },
     'open-calendar': async () => { const m = el('calendarModal'); m.dataset.view = await maxMode(); m.dataset.ref = utils.todayISO(); await renderCalendarView(); openModal('calendarModal'); },
     'open-cardapio-editor': async () => { const m = el('cardapioEditorModal'); m.dataset.view = 'week'; m.dataset.ref = utils.toISODate(utils.getWeekStart()); await renderCardapioEditor(); openModal('cardapioEditorModal'); },
     'save-cardapio': async () => {
@@ -1140,13 +1292,11 @@ const renderTeacherDashboard = async () => {
     'remove-agenda': async (t) => { const row = document.querySelector(`#agendaEditorContainer .editor-item[data-date="${t.dataset.date}"]`); if (row) { row.querySelector('[data-field="title"]').value = ''; row.querySelector('.agenda-icon-btn').textContent = '📌'; } showToast('Linha limpa. Salve a semana para confirmar.'); },
     'cycle-icon': (t) => { const idx = ICONS.indexOf(t.textContent.trim()); t.textContent = ICONS[(idx + 1) % ICONS.length]; },
     'open-student-view': (t) => openStudentView(+t.dataset.id),
-    'print-day': (t) => printReport(+t.dataset.id, 'day'),
-    'print-week': (t) => printReport(+t.dataset.id, 'week'),
-    'print-month': (t) => printReport(+t.dataset.id, 'month'),
-    'print-year': (t) => printReport(+t.dataset.id, 'year'),
+    'preview-report': (t) => printReport(+t.dataset.id, t.dataset.period),
     'open-notice': () => { renderNoticeForm(); openModal('noticeFormModal'); },
     'open-notice-manager': async () => { await renderNoticeManager(); openModal('noticeManagerModal'); },
     'open-notice-edit': async (t) => { await renderNoticeEdit(+t.dataset.id); },
+    'open-notice-full': async (t) => { await openNoticeFull(+t.dataset.id); },
     'update-notice': async () => {
       const id = +el('ne-id').value;
       const title = el('nf-title').value.trim(); const body = el('nf-body').value.trim();
@@ -1192,7 +1342,7 @@ const renderTeacherDashboard = async () => {
       } catch (e) { showToast('Erro: ' + e.message, 'danger'); }
     },
     'send-notice': async () => { const title = el('nf-title').value.trim(); const body = el('nf-body').value.trim(); if (!title || !body) return showToast('Preencha título e mensagem.', 'warning'); try { await store.addNotification({ title, body, type: el('nf-type').value, target_class: el('nf-target').value, response_type: el('nf-response').value, date: `${el('nf-date').value}T${el('nf-time').value}:00` }); showToast('Comunicado enviado.'); await renderSent(); await renderFeed('all', 'staff-carousel-inner-notifs'); closeModal('noticeFormModal'); } catch (e) { showToast('Erro: ' + e.message, 'danger'); } },
-    'open-responses': (t) => openResponsesModal(+t.dataset.id),
+    'open-responses': (t) => openNoticeResponses(+t.dataset.id),
     'open-staff-management': () => { renderStaffManagement(); openModal('staffManagementModal'); },
     'open-login-management': async () => { await renderLoginManagement(); openModal('loginManagementModal'); },
     'open-permissions-management': async () => { await renderPermissionsManagement(); openModal('permissionsModal'); },
@@ -1254,13 +1404,6 @@ const renderTeacherDashboard = async () => {
     'link-child-to-parent': async (t) => { const container = el('link-child-container'); if (!container) return; container.innerHTML = `<div class="border rounded p-3 mb-3 bg-light"><div class="d-flex gap-2 mb-2"><input type="text" class="form-control form-control-sm" id="search-child-input" placeholder="Digite o nome da criança..."><button class="btn btn-sm btn-outline-primary" data-action="search-child-to-link" data-parent-id="${t.dataset.parentId}">🔎 Buscar</button></div><div id="search-child-results"></div></div>`; },
     'search-child-to-link': async (t) => { const q = el('search-child-input')?.value || ''; const resultsDiv = el('search-child-results'); if (!resultsDiv) return; try { const results = await store.searchStudents(q); if (!results.length) { resultsDiv.innerHTML = '<p class="text-muted small">Nenhuma criança encontrada.</p>'; return; } resultsDiv.innerHTML = results.map(s => `<div class="editor-item justify-content-between mb-2"><span class="small"><strong>${esc(s.name)}</strong> — Turma ${esc(s.class_)}</span><button class="btn btn-sm btn-success" data-action="confirm-link-child" data-parent-id="${t.dataset.parentId}" data-student-id="${s.student_id}">Vincular</button></div>`).join(''); } catch (e) { resultsDiv.innerHTML = `<p class="text-danger small">Erro: ${esc(e.message)}</p>`; } },
     'confirm-link-child': async (t) => { const relationship = prompt('Qual o parentesco?', 'Responsável'); if (!relationship) return; try { await store.linkChild(+t.dataset.parentId, +t.dataset.studentId, relationship); showToast('Criança vinculada!', 'success'); await renderPersonEdit(+t.dataset.parentId); await renderStudentManagement(); await renderParentsList(); } catch (e) { showToast(e.message, 'danger'); } }
-  };
-
-  const renderTutorial = step => {
-    const s = CrecheNowStorage.get('crechenow_session'); if (!s) return;
-    const steps = ['Bem-vindo ao CrecheNow!', 'Use o menu para navegar.', 'Entre em contato com a secretaria se precisar.', 'Boa utilização!'];
-    el('tutorialBody').innerHTML = `<h4 class="mb-3">Guia rápido</h4><div class="tutorial-steps">${steps.map((_, i) => `<span class="${i <= step ? 'on' : ''}"></span>`).join('')}</div><p class="mb-4">${esc(steps[step] || '')}</p><div class="d-flex justify-content-between"><button class="btn btn-sm btn-outline-secondary" data-action="tutorial-skip">Pular</button><div class="d-flex gap-2">${step > 0 ? `<button class="btn btn-sm btn-outline-primary" data-action="tutorial-prev">Anterior</button>` : ''}<button class="btn btn-sm btn-success" data-action="tutorial-next">${step < steps.length - 1 ? 'Próximo' : 'Concluir'}</button></div></div>`;
-    openModal('tutorialModal');
   };
 
   const handleClick = e => {
