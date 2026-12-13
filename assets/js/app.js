@@ -4,7 +4,6 @@
 
   async function init() {
     await CrecheNowAuth.init();
-    // >>> BUG CORREGIDO: sem sessão em dashboard, o init parava de rodar (antes continuava e gerava erros 401 em cascata)
     if (!(await CrecheNowAuth.checkSession())) return;
 
     if (typeof CrecheNowNotifications !== 'undefined') CrecheNowNotifications.init();
@@ -47,7 +46,14 @@
       const res = await CrecheNowAuth.login(email, senha, lgpd);
       if (res.success) {
         const session = await CrecheNowStorage.getSession();
-        const map = { parent: 'dashboard-parent.html', secretary: 'dashboard-staff.html', teacher: 'dashboard-teacher.html' };
+        const iface = localStorage.getItem('crechenow_interface') || 'A';
+        const suffix = iface === 'B' ? '-b' : '';
+        const map = { 
+          parent: `dashboard-parent${suffix}.html`, 
+          secretary: `dashboard-staff${suffix}.html`, 
+          teacher: `dashboard-teacher${suffix}.html` 
+        };
+        console.log('[APP] Login bem-sucedido. Interface:', iface, '→', map[session.role]);
         location.href = CrecheNowConfig.BASE_PATH + map[session.role];
       } else {
         if (errorDiv) { errorDiv.textContent = res.msg; errorDiv.classList.remove('d-none'); }
