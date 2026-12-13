@@ -1,14 +1,14 @@
 /* Carrossel dos Comunicados */
 .notifications-carousel-wrapper { position: relative; height: 100%; min-height: 120px; overflow: hidden; border-radius: 0 0 .75rem .75rem; flex: 1; }
 .notifications-carousel-wrapper .carousel-inner, .notifications-carousel-wrapper .carousel-item { height: 100%; }
-.notify-card { height: 100%; border-left: 4px solid transparent; display: flex; flex-direction: column; justify-content: space-between; padding: .8rem 1.1rem; min-height: 110px; max-height: 160px; overflow: hidden; }
-.notify-card h5 { font-size: 1rem !important; margin-bottom: .3rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.notify-card .notify-body { font-size: .85rem !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; flex-grow: 1; margin-bottom: .3rem; }
+.notify-card { height: 100%; border-left: 4px solid transparent; display: flex; flex-direction: column; justify-content: space-between; padding: .8rem 1.1rem; min-height: 95px; max-height: 110px; overflow: hidden; cursor: pointer; }
+.notify-card h5 { font-size: .95rem !important; margin-bottom: .2rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notify-card .notify-body { font-size: .82rem !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-grow: 1; margin-bottom: .2rem; }
 .notify-card.unread { background: linear-gradient(135deg, #fff9e6, #fff); border-left-color: var(--hud-c); }
 .notify-card[data-type="Eventos"] { border-left-color: var(--ok); }
 .notify-card[data-type="Avisos"] { border-left-color: var(--brand); }
 .notify-card[data-type="Bilhetes"] { border-left-color: var(--bad); }
-.notify-card .response-zone { flex-shrink: 0; border-top: 1px dashed #ddd; padding-top: .4rem; margin-top: auto; }
+.notify-card .response-zone { flex-shrink: 0; border-top: 1px dashed #ddd; padding-top: .3rem; margin-top: auto; }
 .notify-card .notify-footer { flex-shrink: 0; margin-top: auto; }
 .carousel-control-prev, .carousel-control-next { width: 44px; opacity: 0; transition: opacity .25s; }
 .notifications-carousel-wrapper:hover .carousel-control-prev, .notifications-carousel-wrapper:hover .carousel-control-next { opacity: .45; }
