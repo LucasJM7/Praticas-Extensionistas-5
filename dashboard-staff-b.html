@@ -5,17 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CrecheNow - Secretaria</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/interface-b.css">
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#6a1b9a">
+  <meta name="theme-color" content="#2a66b4">
 </head>
 <body class="interface-b">
   <div class="ib-topbar">
     <div class="ib-topbar-brand">CRECHENOW</div>
     <div class="ib-topbar-user">
       <span id="userNameDisplay">Secretaria</span>
-      <button class="ib-topbar-btn" data-action="repeat-tutorial" title="Tutorial">❓</button>
-      <button class="ib-topbar-btn" data-action="open-my-data" title="Meus dados">👤</button>
+      <button class="ib-topbar-btn" data-action="repeat-tutorial" title="Tutorial">❓ Tutorial</button>
+      <button class="ib-topbar-btn" data-action="open-my-data" title="Meus dados">👤 Meus Dados</button>
       <button class="ib-topbar-btn" data-action="logout" title="Sair">Sair</button>
     </div>
   </div>
@@ -59,9 +61,9 @@
       <div class="ib-filters">
         <button class="ib-action-btn primary" data-action="open-staff-management">🧑‍🤝‍🧑 Realizar Cadastro</button>
         <button class="ib-action-btn primary" data-action="open-login-management">🔑 Criar Login</button>
-        <button class="ib-action-btn primary" data-action="open-notice">📢 Novo Comunicado</button>
+        <button class="ib-action-btn accent" data-action="open-notice">📢 Novo Comunicado</button>
         <button class="ib-action-btn primary" data-action="open-notice-manager">📋 Gerenciar Comunicados</button>
-        <button class="ib-action-btn primary" data-action="open-cardapio-editor">🍽️ Editar Cardápio</button>
+        <button class="ib-action-btn accent" data-action="open-cardapio-editor">🍽️ Editar Cardápio</button>
         <button class="ib-action-btn primary" data-action="open-school-calendar">📅 Calendário de Aulas</button>
       </div>
 
@@ -75,7 +77,7 @@
   <div class="ib-section" data-section="notices">
     <div class="ib-container">
       <div class="ib-filters">
-        <button class="ib-action-btn primary" data-action="open-notice">📢 Novo Comunicado</button>
+        <button class="ib-action-btn accent" data-action="open-notice">📢 Novo Comunicado</button>
         <button class="ib-action-btn primary" data-action="open-notice-manager">📋 Gerenciar Comunicados</button>
       </div>
       <div id="notices-list"></div>
@@ -146,7 +148,7 @@
   <div class="ib-section" data-section="menu">
     <div class="ib-container">
       <div class="ib-filters">
-        <button class="ib-action-btn primary" data-action="open-cardapio-editor">🍽️ Editar Cardápio</button>
+        <button class="ib-action-btn accent" data-action="open-cardapio-editor">🍽️ Editar Cardápio</button>
       </div>
       <div class="ib-table-card">
         <div class="ib-table-header">Cardápio da Semana</div>
@@ -158,7 +160,7 @@
   <div class="modal-overlay" id="noticeFormModal"><div class="modal-box"><button class="modal-close" data-close="noticeFormModal">×</button><h4 class="mb-3" id="noticeFormTitle">Novo Comunicado</h4><div id="noticeFormBody"></div></div></div>
   <div class="modal-overlay" id="noticeManagerModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="noticeManagerModal">×</button><h4 class="mb-3">Gerenciar Comunicados</h4><div id="noticeManagerBody"></div></div></div>
   <div class="modal-overlay" id="noticeFullModal"><div class="modal-box"><button class="modal-close" data-close="noticeFullModal">×</button><h4 class="notice-full-title" id="noticeFullTitle"></h4><div class="notice-full-meta" id="noticeFullMeta"></div><div class="notice-full-body" id="noticeFullBody"></div><div id="noticeFullResponseArea"></div></div></div>
-  <div class="modal-overlay" id="cardapioEditorModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="cardapioEditorModal">×</button><h4 class="mb-3">Editar Cardápio</h4><div id="cardapioEditorContainer"></div><button type="button" class="ib-action-btn primary w-100 mt-3" data-action="save-cardapio" style="padding:.75rem">💾 Salvar</button></div></div>
+  <div class="modal-overlay" id="cardapioEditorModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="cardapioEditorModal">×</button><h4 class="mb-3">Editar Cardápio</h4><div id="cardapioEditorContainer"></div><button type="button" class="ib-action-btn success w-100 mt-3" data-action="save-cardapio" style="padding:.75rem">💾 Salvar</button></div></div>
   <div class="modal-overlay" id="schoolCalendarModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="schoolCalendarModal">×</button><h4 class="mb-3">Calendário de Aulas e Eventos</h4><div id="schoolCalendarBody"></div></div></div>
   <div class="modal-overlay" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div id="calendarViewBody"></div></div></div>
   <div class="modal-overlay" id="staffManagementModal"><div class="modal-box" style="max-width:700px"><button class="modal-close" data-close="staffManagementModal">×</button><h4 class="mb-3">Realizar Cadastro</h4><p class="small text-muted mb-3">Selecione o tipo de pessoa para cadastrar no sistema.</p><div id="staffManagementBody"></div></div></div>
