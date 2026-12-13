@@ -186,7 +186,7 @@ const CrecheNowNotifications = (() => {
       const isSecretary = s?.role === 'secretary';
       c.innerHTML = list.length ? list.map((n, i) => `
         <div class="carousel-item ${i === 0 ? 'active' : ''}">
-          <div class="notify-card ${!isSecretary && isUnread(n, s) ? 'unread' : ''}" data-type="${esc(n.type)}">
+          <div class="notify-card ${!isSecretary && isUnread(n, s) ? 'unread' : ''}" data-type="${esc(n.type)}" data-action="open-notice-full" data-id="${n.id}">
             <div class="d-flex justify-content-between align-items-start mb-1">
               <h5 class="fw-bold mb-0" title="${esc(n.title)}">${esc(n.title)}</h5>
               <span class="badge ${!isSecretary && isUnread(n, s) ? 'bg-warning text-dark' : 'bg-secondary'}">
@@ -197,14 +197,13 @@ const CrecheNowNotifications = (() => {
             ${!isSecretary ? responseZoneHTML(n, s, true) : ''}
             <div class="notify-footer d-flex justify-content-between align-items-center gap-2">
               <small class="text-muted">${utils.formatDateTimeBR(n.date)}</small>
-              ${!isSecretary && isUnread(n, s) ? `<button class="btn btn-sm btn-outline-success" data-action="mark-read" data-item-id="${n.id}">Marcar lido</button>` : ''}
               ${isSecretary ? `
-                <button class="btn btn-sm btn-outline-primary" data-action="open-notice-edit" data-id="${n.id}">Editar</button>
-                <button class="btn btn-sm btn-outline-danger" data-action="delete-notice" data-id="${n.id}">Apagar</button>
-                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>
+                <button class="btn btn-sm btn-outline-primary" data-action="open-notice-edit" data-id="${n.id}" onclick="event.stopPropagation()">Editar</button>
+                <button class="btn btn-sm btn-outline-danger" data-action="delete-notice" data-id="${n.id}" onclick="event.stopPropagation()">Apagar</button>
+                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}" onclick="event.stopPropagation()">Respostas</button>
               ` : ''}
               ${s?.role === 'teacher' && n.target_class && (n.target_class === 'all' || n.target_class === s.class) ? `
-                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}">Respostas</button>
+                <button class="btn btn-sm btn-outline-info" data-action="open-notice-responses" data-id="${n.id}" onclick="event.stopPropagation()">Respostas</button>
               ` : ''}
             </div>
           </div>
@@ -1407,6 +1406,12 @@ const CrecheNowNotifications = (() => {
   };
 
   const handleClick = e => {
+  const noticeCard = e.target.closest('.notify-card[data-action="open-notice-full"]');
+  if (noticeCard && !e.target.closest('button')) {
+    e.preventDefault();
+    openNoticeFull(+noticeCard.dataset.id);
+    return;
+  }
     const close = e.target.closest('[data-close]'); if (close) return closeModal(close.dataset.close);
     const overlay = e.target.closest('.modal-overlay'); if (overlay && e.target === overlay && overlay.id !== 'confirmModal') return overlay.classList.remove('active');
     if (handleNav(e, 'cd', 'cardapioEditorModal', renderCardapioEditor)) return;
