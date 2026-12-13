@@ -11,17 +11,19 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2a66b4">
 </head>
-<body class="interface-b">
+<body class="interface-b" data-role="parent">
+  <!-- Topbar -->
   <div class="ib-topbar">
     <div class="ib-topbar-brand">CRECHENOW</div>
     <div class="ib-topbar-user">
-      <span id="userNameDisplay">Responsável</span>
+      <span id="userNameDisplay" data-action="open-my-data" style="cursor:pointer" title="Meus dados e senha">Responsável</span>
       <button class="ib-topbar-btn" data-action="repeat-tutorial" title="Tutorial">❓ Tutorial</button>
-      <button class="ib-topbar-btn" data-action="open-my-data" title="Meus dados">👤 Meus Dados</button>
+      <button class="ib-topbar-btn" data-action="open-my-data" title="Meus Dados (LGPD)">👤 LGPD</button>
       <button class="ib-topbar-btn" data-action="logout" title="Sair">Sair</button>
     </div>
   </div>
 
+  <!-- Menu -->
   <div class="ib-menu">
     <div class="ib-menu-item active" data-section="home">🏠 Início</div>
     <div class="ib-menu-item" data-section="notices">📢 Comunicados</div>
@@ -31,19 +33,20 @@
     <div class="ib-menu-item" data-section="messages">💬 Mensagens</div>
   </div>
 
+  <!-- Seção: Início -->
   <div class="ib-section active" data-section="home">
     <div class="ib-container">
       <div class="ib-stats">
         <div class="ib-stat-card total">
-          <div class="ib-stat-number" id="stat-children">0</div>
+          <div class="ib-stat-number" id="stat-children">—</div>
           <div class="ib-stat-label">Crianças</div>
         </div>
         <div class="ib-stat-card warning">
-          <div class="ib-stat-number" id="stat-unread-notices">0</div>
+          <div class="ib-stat-number" id="stat-unread-notices">—</div>
           <div class="ib-stat-label">Comunicados não lidos</div>
         </div>
         <div class="ib-stat-card success">
-          <div class="ib-stat-number" id="stat-unread-messages">0</div>
+          <div class="ib-stat-number" id="stat-unread-messages">—</div>
           <div class="ib-stat-label">Mensagens não lidas</div>
         </div>
       </div>
@@ -57,46 +60,67 @@
 
       <div class="ib-table-card">
         <div class="ib-table-header">Rotina de Hoje</div>
-        <div id="routine-today">
+        <div id="routine-today" style="padding: 1rem;">
           <p class="text-muted text-center py-4">Carregando...</p>
         </div>
+        <div id="routine-history" class="d-none" style="max-height:160px;overflow-y:auto;padding:1rem;border-top:1px solid #eee"></div>
+      </div>
+      
+      <div class="d-flex gap-2 justify-content-center mt-3">
+        <button class="ib-action-btn primary" data-action="open-msg">✉️ Enviar Recado</button>
+        <button class="ib-action-btn" data-action="open-inbox">💬 Mensagens <span id="inboxBadge" class="ib-badge ib-badge-danger" style="display:none">0</span></button>
       </div>
     </div>
   </div>
 
+  <!-- Seção: Comunicados -->
   <div class="ib-section" data-section="notices">
     <div class="ib-container">
-      <div id="notices-list"></div>
+      <div class="ib-filters">
+        <button type="button" class="ib-action-btn primary active" data-filter="all">Todos</button>
+        <button type="button" class="ib-action-btn" data-filter="Eventos">Eventos</button>
+        <button type="button" class="ib-action-btn" data-filter="Avisos">Avisos</button>
+        <button type="button" class="ib-action-btn" data-filter="Bilhetes">Bilhetes</button>
+      </div>
+      <div class="notifications-carousel-wrapper" id="notifications-carousel" style="min-height:200px">
+        <div class="carousel-inner" id="carousel-inner-notifs"></div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#notifications-carousel" data-bs-slide="prev"><span class="cn-arrow">‹</span></button>
+        <button class="carousel-control-next" type="button" data-bs-target="#notifications-carousel" data-bs-slide="next"><span class="cn-arrow">›</span></button>
+      </div>
     </div>
   </div>
 
+  <!-- Seção: Rotina -->
   <div class="ib-section" data-section="routine">
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Histórico de Rotina</div>
-        <div id="routine-history"></div>
+        <div id="routine-history-full" style="padding: 1rem;"></div>
       </div>
     </div>
   </div>
 
+  <!-- Seção: Agenda -->
   <div class="ib-section" data-section="agenda">
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Agenda Semanal</div>
-        <div id="agenda-list"></div>
+        <div id="agenda-list" style="padding: 1rem;"></div>
       </div>
     </div>
   </div>
 
+  <!-- Seção: Cardápio -->
   <div class="ib-section" data-section="menu">
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Cardápio Semanal</div>
-        <div id="cardapio-list"></div>
+        <div id="cardapio-list" style="padding: 1rem;"></div>
       </div>
     </div>
   </div>
 
+  <!-- Seção: Mensagens -->
   <div class="ib-section" data-section="messages">
     <div class="ib-container">
       <div class="ib-filters">
@@ -104,17 +128,23 @@
       </div>
       <div class="ib-table-card">
         <div class="ib-table-header">Caixa de Entrada</div>
-        <div id="inbox-content"></div>
+        <div id="inbox-content" style="padding: 1rem;"></div>
       </div>
     </div>
   </div>
 
+  <!-- Calendário preview -->
+  <div id="cal-preview" style="display:none"></div>
+
+  <!-- Modais -->
   <div class="modal-overlay" id="noticeFullModal"><div class="modal-box"><button class="modal-close" data-close="noticeFullModal">×</button><h4 class="notice-full-title" id="noticeFullTitle"></h4><div class="notice-full-meta" id="noticeFullMeta"></div><div class="notice-full-body" id="noticeFullBody"></div><div id="noticeFullResponseArea"></div></div></div>
   <div class="modal-overlay" id="messageFormModal"><div class="modal-box"><button class="modal-close" data-close="messageFormModal">×</button><h4 class="mb-3">Enviar Recado</h4><div id="messageFormBody"></div></div></div>
+  <div class="modal-overlay" id="inboxModal"><div class="modal-box"><button class="modal-close" data-close="inboxModal">×</button><h4 class="mb-3">Minhas Mensagens</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link active" data-inbox-tab="received">Recebidas</button></li><li class="nav-item"><button class="nav-link" data-inbox-tab="sent">Enviadas</button></li></ul><div id="inbox-content-modal" style="max-height:400px;overflow-y:auto"></div></div></div>
   <div class="modal-overlay" id="threadModal"><div class="modal-box"><button class="modal-close" data-close="threadModal">×</button><h4 class="mb-3">Conversa</h4><div id="threadModalBody"></div></div></div>
   <div class="modal-overlay" id="routineModal"><div class="modal-box" id="routineModalContent"></div></div>
   <div class="modal-overlay" id="myDataModal"><div class="modal-box"><button class="modal-close" data-close="myDataModal">×</button><h4 class="mb-3">Meus Dados</h4><div id="myDataBody"></div></div></div>
-  <div class="modal-overlay" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div id="calendarViewBody"></div></div></div>
+  <div class="modal-overlay calendar-modal" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div><div id="calendarViewBody" class="calendar-grid"></div></div></div>
+  <div class="modal-overlay" id="printPreviewModal"><div class="modal-box" style="max-width:800px; max-height:90vh; overflow-y:auto;"><button class="modal-close" data-close="printPreviewModal">×</button><h4 class="mb-3">📄 Visualização do Relatório</h4><div id="printPreviewBody"></div></div></div>
   <div class="modal-overlay" id="tutorialModal"><div class="modal-box"><button class="modal-close" data-close="tutorialModal">×</button><div id="tutorialBody"></div></div></div>
 
   <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
@@ -124,5 +154,6 @@
   <script src="assets/js/auth.js"></script>
   <script src="assets/js/notifications.js"></script>
   <script src="assets/js/interface-b.js"></script>
+  <script src="assets/js/app.js"></script>
 </body>
 </html>
