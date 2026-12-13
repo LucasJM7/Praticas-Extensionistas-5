@@ -11,6 +11,31 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="icon" href="assets/img/favicon.ico" type="image/x-icon">
+  <style>
+    .interface-selector {
+      display: flex;
+      gap: .5rem;
+      justify-content: center;
+      margin-top: 1rem;
+    }
+    .interface-btn {
+      padding: .5rem 1rem;
+      border: 2px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: .85rem;
+      transition: all .2s;
+    }
+    .interface-btn:hover {
+      border-color: #2a66b4;
+    }
+    .interface-btn.active {
+      border-color: #2a66b4;
+      background: #2a66b4;
+      color: #fff;
+    }
+  </style>
 </head>
 <body class="bg-light" data-role="guest">
   <div class="container-fluid p-0">
@@ -49,6 +74,11 @@
               </div>
               <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Entrar</button>
               <div id="loginError" class="alert alert-danger mt-3 d-none" role="alert"></div>
+              
+              <div class="interface-selector">
+                <button type="button" class="interface-btn active" data-interface="A">Interface A (Atual)</button>
+                <button type="button" class="interface-btn" data-interface="B">Interface B (Nova)</button>
+              </div>
             </form>
             <div class="text-center mt-3">
               <p class="text-muted small mt-2 mb-0">Não tem conta? O acesso é fornecido pela creche.</p>
@@ -81,5 +111,18 @@
   <script src="assets/js/auth.js" defer></script>
   <script src="assets/js/notifications.js" defer></script>
   <script src="assets/js/app.js" defer></script>
+  <script>
+    document.querySelectorAll('.interface-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.interface-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        localStorage.setItem('crechenow_interface', btn.dataset.interface);
+      });
+    });
+    const savedInterface = localStorage.getItem('crechenow_interface') || 'A';
+    document.querySelectorAll('.interface-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.interface === savedInterface);
+    });
+  </script>
 </body>
 </html>
