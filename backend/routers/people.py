@@ -304,14 +304,29 @@ def delete_person(person_id: int, db: Session = Depends(get_db),
         raise HTTPException(400, "Não é possível excluir o próprio usuário")
     
     try:
+        db.query(Routine).filter(Routine.teacher_person_id == person_id).delete()
+        
+        parent = db.query(Parent).filter(Parent.person_id == person_id).first()
+        if parent:
+            db.execute(parent_student.delete().where(parent_student.c.parent_id == parent.id))
+        
+        db.query(Message).filter(
+            (Message.from_person_id == person_id) | (Message.to_person_id == person_id)
+        ).delete()
+        
+        db.query(NoticeResponse).filter(NoticeResponse.person_id == person_id).delete()
+        
         db.query(Login).filter(Login.person_id == person_id).delete()
+        
         db.query(Student).filter(Student.person_id == person_id).delete()
         db.query(Parent).filter(Parent.person_id == person_id).delete()
         db.query(Teacher).filter(Teacher.person_id == person_id).delete()
         db.query(Secretary).filter(Secretary.person_id == person_id).delete()
+        
         db.delete(person)
         db.commit()
-        return {"message": "Pessoa excluída"}
+        
+        return {"message": "Pessoa excluída com sucesso"}
     except Exception as e:
         db.rollback()
         raise HTTPException(500, f"Erro ao excluir: {str(e)}")
