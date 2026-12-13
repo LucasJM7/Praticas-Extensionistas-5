@@ -293,19 +293,28 @@ def link_parent(person_id: int, payload: dict = Body(...), db: Session = Depends
     db.commit()
     return {"message": "Responsável vinculado!"}
 
-@router.delete("/{person_id}/unlink-parent/{parent_id}")
-def unlink_parent(person_id: int, parent_id: int, db: Session = Depends(get_db),
+@router.delete("/{person_id}")
+def delete_person(person_id: int, db: Session = Depends(get_db),
                   current_user=Depends(require_perm("can_create_people"))):
-    """Desvincula um responsável de um aluno."""
-    student = db.query(Student).filter(Student.person_id == person_id).first()
-    if not student:
-        raise HTTPException(400, "Pessoa não é um aluno")
-    db.execute(parent_student.delete().where(
-        (parent_student.c.parent_id == parent_id) &
-        (parent_student.c.student_id == student.id)
-    ))
-    db.commit()
-    return {"message": "Responsável desvinculado!"}
+    person = db.query(Person).filter(Person.id == person_id).first()
+    if not person:
+        raise HTTPException(404, "Pessoa não encontrada")
+    
+    if person.id == current_user["person"].id:
+        raise HTTPException(400, "Não é possível excluir o próprio usuário")
+    
+    try:
+        db.query(Login).filter(Login.person_id == person_id).delete()
+        db.query(Student).filter(Student.person_id == person_id).delete()
+        db.query(Parent).filter(Parent.person_id == person_id).delete()
+        db.query(Teacher).filter(Teacher.person_id == person_id).delete()
+        db.query(Secretary).filter(Secretary.person_id == person_id).delete()
+        db.delete(person)
+        db.commit()
+        return {"message": "Pessoa excluída"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Erro ao excluir: {str(e)}")
 
 @router.post("/{person_id}/link-child")
 def link_child(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
