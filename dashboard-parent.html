@@ -73,16 +73,14 @@
     </div>
   </main>
 
+  <div class="modal-overlay" id="noticeFullModal"><div class="modal-box"><button class="modal-close" data-close="noticeFullModal">×</button><h4 class="notice-full-title" id="noticeFullTitle"></h4><div class="notice-full-meta" id="noticeFullMeta"></div><div class="notice-full-body" id="noticeFullBody"></div><div id="noticeFullResponseArea"></div></div></div>
   <div class="modal-overlay" id="messageFormModal"><div class="modal-box"><button class="modal-close" data-close="messageFormModal">×</button><h4 class="mb-3">Enviar Recado</h4><div id="messageFormBody"></div></div></div>
-  <div class="modal-overlay" id="inboxModal"><div class="modal-box"><button class="modal-close" data-close="inboxModal">×</button><h4 class="mb-3">Minhas Mensagens</h4>
-    <ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link active" data-inbox-tab="received">Recebidas</button></li><li class="nav-item"><button class="nav-link" data-inbox-tab="sent">Enviadas</button></li></ul>
-    <div id="inbox-content" style="max-height:400px;overflow-y:auto"></div></div></div>
+  <div class="modal-overlay" id="inboxModal"><div class="modal-box"><button class="modal-close" data-close="inboxModal">×</button><h4 class="mb-3">Minhas Mensagens</h4><ul class="nav nav-tabs mb-3"><li class="nav-item"><button class="nav-link active" data-inbox-tab="received">Recebidas</button></li><li class="nav-item"><button class="nav-link" data-inbox-tab="sent">Enviadas</button></li></ul><div id="inbox-content" style="max-height:400px;overflow-y:auto"></div></div></div>
   <div class="modal-overlay" id="threadModal"><div class="modal-box"><button class="modal-close" data-close="threadModal">×</button><h4 class="mb-3">Conversa</h4><div id="threadModalBody"></div></div></div>
   <div class="modal-overlay" id="routineModal"><div class="modal-box" id="routineModalContent"></div></div>
   <div class="modal-overlay" id="myDataModal"><div class="modal-box"><button class="modal-close" data-close="myDataModal">×</button><h4 class="mb-3">Meus Dados</h4><div id="myDataBody"></div></div></div>
-  <div class="modal-overlay calendar-modal" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4>
-    <div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div>
-    <div id="calendarViewBody" class="calendar-grid"></div></div></div>
+  <div class="modal-overlay calendar-modal" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div><div id="calendarViewBody" class="calendar-grid"></div></div></div>
+  <div class="modal-overlay" id="printPreviewModal"><div class="modal-box" style="max-width:800px; max-height:90vh; overflow-y:auto;"><button class="modal-close" data-close="printPreviewModal">×</button><h4 class="mb-3">📄 Visualização do Relatório</h4><div id="printPreviewBody"></div></div></div>
   <div class="modal-overlay" id="tutorialModal"><div class="modal-box"><button class="modal-close" data-close="tutorialModal">×</button><div id="tutorialBody"></div></div></div>
 
   <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
