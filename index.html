@@ -16,24 +16,34 @@
       display: flex;
       gap: .5rem;
       justify-content: center;
-      margin-top: 1rem;
+      margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid #eee;
     }
     .interface-btn {
-      padding: .5rem 1rem;
+      padding: .6rem 1.2rem;
       border: 2px solid #ddd;
       background: #fff;
-      border-radius: 6px;
+      border-radius: 8px;
       cursor: pointer;
       font-size: .85rem;
       transition: all .2s;
+      font-weight: 500;
     }
     .interface-btn:hover {
       border-color: #2a66b4;
+      transform: translateY(-1px);
     }
     .interface-btn.active {
       border-color: #2a66b4;
       background: #2a66b4;
       color: #fff;
+    }
+    .interface-btn small {
+      display: block;
+      font-size: .7rem;
+      opacity: .7;
+      margin-top: 2px;
     }
   </style>
 </head>
@@ -76,8 +86,14 @@
               <div id="loginError" class="alert alert-danger mt-3 d-none" role="alert"></div>
               
               <div class="interface-selector">
-                <button type="button" class="interface-btn active" data-interface="A">Interface A (Atual)</button>
-                <button type="button" class="interface-btn" data-interface="B">Interface B (Nova)</button>
+                <button type="button" class="interface-btn active" data-interface="A">
+                  Interface A
+                  <small>Layout atual</small>
+                </button>
+                <button type="button" class="interface-btn" data-interface="B">
+                  Interface B
+                  <small>Nova visual</small>
+                </button>
               </div>
             </form>
             <div class="text-center mt-3">
