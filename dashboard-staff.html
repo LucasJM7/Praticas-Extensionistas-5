@@ -60,7 +60,7 @@
           <div class="card-body">
             <div class="d-grid gap-2 mb-3">
               <button class="btn btn-success w-100" data-action="open-notice">Novo Comunicado</button>
-              <button class="btn btn-outline-info w-100" data-action="open-notice-manager">Gerenciar Comunicados</button>
+              <button class="btn btn-outline-info w-100" data-action="open-notice-manager">📋 Gerenciar Comunicados</button>
             </div>
             <hr>
             <h6 class="small fw-bold">Cardápio e Calendários</h6>
@@ -71,8 +71,8 @@
             <hr>
             <h6 class="small fw-bold">Cadastros</h6>
             <div class="d-grid gap-2">
-              <button class="btn btn-outline-primary w-100" data-action="open-staff-management">Realizar Cadastro</button>
-              <button class="btn btn-outline-warning w-100" data-action="open-login-management">Criar Login de Acesso</button>
+              <button class="btn btn-outline-primary w-100" data-action="open-staff-management">🧑‍🤝‍🧑 Realizar Cadastro</button>
+              <button class="btn btn-outline-warning w-100" data-action="open-login-management">🔑 Criar Login de Acesso</button>
             </div>
           </div>
         </div>
@@ -122,6 +122,7 @@
 
   <div class="modal-overlay" id="noticeFormModal"><div class="modal-box"><button class="modal-close" data-close="noticeFormModal">×</button><h4 class="mb-3" id="noticeFormTitle">Novo Comunicado</h4><div id="noticeFormBody"></div></div></div>
   <div class="modal-overlay" id="noticeManagerModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="noticeManagerModal">×</button><h4 class="mb-3">Gerenciar Comunicados</h4><div id="noticeManagerBody"></div></div></div>
+  <div class="modal-overlay" id="noticeFullModal"><div class="modal-box"><button class="modal-close" data-close="noticeFullModal">×</button><h4 class="notice-full-title" id="noticeFullTitle"></h4><div class="notice-full-meta" id="noticeFullMeta"></div><div class="notice-full-body" id="noticeFullBody"></div><div id="noticeFullResponseArea"></div></div></div>
   <div class="modal-overlay" id="cardapioEditorModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="cardapioEditorModal">×</button><h4 class="mb-3">Editar Cardápio</h4><div id="cardapioEditorContainer"></div><button type="button" class="btn btn-success w-100 mt-2" data-action="save-cardapio">Salvar</button></div></div>
   <div class="modal-overlay" id="schoolCalendarModal"><div class="modal-box" style="max-width:900px"><button class="modal-close" data-close="schoolCalendarModal">×</button><h4 class="mb-3">Calendário de Aulas e Eventos</h4><div id="schoolCalendarBody"></div></div></div>
   <div class="modal-overlay calendar-modal" id="calendarModal"><div class="modal-box"><button class="modal-close" data-close="calendarModal">×</button><h4 class="mb-3">Calendário</h4><div class="d-flex justify-content-between align-items-center mb-2" id="calendarViewHeader"></div><div id="calendarViewBody" class="calendar-grid"></div></div></div>
@@ -137,6 +138,7 @@
   <div class="modal-overlay" id="threadModal"><div class="modal-box"><button class="modal-close" data-close="threadModal">×</button><h4 class="mb-3">Conversa</h4><div id="threadModalBody"></div></div></div>
   <div class="modal-overlay" id="routineModal"><div class="modal-box" id="routineModalContent"></div></div>
   <div class="modal-overlay" id="myDataModal"><div class="modal-box"><button class="modal-close" data-close="myDataModal">×</button><h4 class="mb-3">Meus Dados</h4><div id="myDataBody"></div></div></div>
+  <div class="modal-overlay" id="printPreviewModal"><div class="modal-box" style="max-width:800px; max-height:90vh; overflow-y:auto;"><button class="modal-close" data-close="printPreviewModal">×</button><h4 class="mb-3">📄 Visualização do Relatório</h4><div id="printPreviewBody"></div></div></div>
   <div class="modal-overlay" id="tutorialModal"><div class="modal-box"><button class="modal-close" data-close="tutorialModal">×</button><div id="tutorialBody"></div></div></div>
 
   <div id="toast-container" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
