@@ -14,9 +14,9 @@
     <div class="ib-topbar-brand">CRECHENOW</div>
     <div class="ib-topbar-user">
       <span id="userNameDisplay">Responsável</span>
-      <button class="ib-topbar-btn" data-action="repeat-tutorial">❓</button>
-      <button class="ib-topbar-btn" data-action="open-my-data">👤</button>
-      <button class="ib-topbar-btn" data-action="logout">Sair</button>
+      <button class="ib-topbar-btn" data-action="repeat-tutorial" title="Tutorial">❓</button>
+      <button class="ib-topbar-btn" data-action="open-my-data" title="Meus dados">👤</button>
+      <button class="ib-topbar-btn" data-action="logout" title="Sair">Sair</button>
     </div>
   </div>
 
@@ -55,8 +55,8 @@
 
       <div class="ib-table-card">
         <div class="ib-table-header">Rotina de Hoje</div>
-        <div id="routine-today" style="padding: 1rem;">
-          <p class="text-muted text-center">Carregando...</p>
+        <div id="routine-today">
+          <p class="text-muted text-center py-4">Carregando...</p>
         </div>
       </div>
     </div>
@@ -83,7 +83,7 @@
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Histórico de Rotina</div>
-        <div id="routine-history" style="padding: 1rem;"></div>
+        <div id="routine-history"></div>
       </div>
     </div>
   </div>
@@ -92,7 +92,7 @@
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Agenda Semanal</div>
-        <div id="agenda-list" style="padding: 1rem;"></div>
+        <div id="agenda-list"></div>
       </div>
     </div>
   </div>
@@ -101,7 +101,7 @@
     <div class="ib-container">
       <div class="ib-table-card">
         <div class="ib-table-header">Cardápio Semanal</div>
-        <div id="cardapio-list" style="padding: 1rem;"></div>
+        <div id="cardapio-list"></div>
       </div>
     </div>
   </div>
@@ -109,18 +109,17 @@
   <div class="ib-section" data-section="messages">
     <div class="ib-container">
       <div class="ib-filters">
-        <button class="btn btn-sm btn-primary" data-action="open-msg">✉️ Enviar Recado</button>
+        <button class="ib-action-btn primary" data-action="open-msg">✉️ Enviar Recado</button>
       </div>
       <div class="ib-table-card">
         <div class="ib-table-header">Caixa de Entrada</div>
-        <div id="inbox-content" style="padding: 1rem;"></div>
+        <div id="inbox-content"></div>
       </div>
     </div>
   </div>
 
   <div class="modal-overlay" id="noticeFullModal"><div class="modal-box"><button class="modal-close" data-close="noticeFullModal">×</button><h4 class="notice-full-title" id="noticeFullTitle"></h4><div class="notice-full-meta" id="noticeFullMeta"></div><div class="notice-full-body" id="noticeFullBody"></div><div id="noticeFullResponseArea"></div></div></div>
   <div class="modal-overlay" id="messageFormModal"><div class="modal-box"><button class="modal-close" data-close="messageFormModal">×</button><h4 class="mb-3">Enviar Recado</h4><div id="messageFormBody"></div></div></div>
-  <div class="modal-overlay" id="inboxModal"><div class="modal-box"><button class="modal-close" data-close="inboxModal">×</button><h4 class="mb-3">Minhas Mensagens</h4><div id="inbox-content-modal" style="max-height:400px;overflow-y:auto"></div></div></div>
   <div class="modal-overlay" id="threadModal"><div class="modal-box"><button class="modal-close" data-close="threadModal">×</button><h4 class="mb-3">Conversa</h4><div id="threadModalBody"></div></div></div>
   <div class="modal-overlay" id="routineModal"><div class="modal-box" id="routineModalContent"></div></div>
   <div class="modal-overlay" id="myDataModal"><div class="modal-box"><button class="modal-close" data-close="myDataModal">×</button><h4 class="mb-3">Meus Dados</h4><div id="myDataBody"></div></div></div>
