@@ -4,7 +4,10 @@ from typing import List, Optional
 from datetime import datetime
 import json
 from database import get_db
-from models import Person, Student, Parent, Teacher, Secretary, Login, parent_student
+from models import (
+    Person, Student, Parent, Teacher, Secretary, Login,
+    parent_student, Routine, Message, NoticeResponse
+)
 from auth import get_current_user, require_perm
 
 router = APIRouter(prefix="/api/people", tags=["people"])
@@ -17,7 +20,6 @@ def get_person_type(person: Person, db: Session) -> str:
     return "unknown"
 
 def get_person_parents(person: Person, db: Session) -> list:
-    """Retorna lista de pais (responsáveis) de uma pessoa (aluno)."""
     if not person:
         return []
     student = db.query(Student).filter(Student.person_id == person.id).first()
@@ -42,7 +44,6 @@ def get_person_parents(person: Person, db: Session) -> list:
     return out
 
 def get_person_children(person: Person, db: Session) -> list:
-    """Retorna lista de crianças vinculadas a um responsável."""
     if not person:
         return []
     parent = db.query(Parent).filter(Parent.person_id == person.id).first()
@@ -270,7 +271,6 @@ def create_parent_with_students(payload: dict = Body(...), db: Session = Depends
 @router.post("/{person_id}/link-parent")
 def link_parent(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
                 current_user=Depends(require_perm("can_create_people"))):
-    """Vincula um responsável existente a um aluno."""
     parent_id = payload.get("parent_id")
     relationship = payload.get("relationship") or "Responsável"
     if not parent_id:
@@ -293,41 +293,22 @@ def link_parent(person_id: int, payload: dict = Body(...), db: Session = Depends
     db.commit()
     return {"message": "Responsável vinculado!"}
 
-@router.delete("/{person_id}")
-def delete_person(person_id: int, db: Session = Depends(get_db),
+@router.delete("/{person_id}/unlink-parent/{parent_id}")
+def unlink_parent(person_id: int, parent_id: int, db: Session = Depends(get_db),
                   current_user=Depends(require_perm("can_create_people"))):
-    person = db.query(Person).filter(Person.id == person_id).first()
-    if not person:
-        raise HTTPException(404, "Pessoa não encontrada")
-    if person.id == current_user["person"].id:
-        raise HTTPException(400, "Não é possível excluir o próprio usuário")
-    
-    try:
-        db.query(Routine).filter(Routine.teacher_person_id == person_id).delete(synchronize_session=False)
-        parent = db.query(Parent).filter(Parent.person_id == person_id).first()
-        if parent:
-            db.execute(parent_student.delete().where(parent_student.c.parent_id == parent.id))
-        
-        from sqlalchemy import text
-        db.execute(text("DELETE FROM messages WHERE from_person_id = :pid OR to_person_id = :pid"), {"pid": person_id})
-        db.query(NoticeResponse).filter(NoticeResponse.person_id == person_id).delete(synchronize_session=False)
-        db.query(Login).filter(Login.person_id == person_id).delete(synchronize_session=False)
-        db.query(Student).filter(Student.person_id == person_id).delete(synchronize_session=False)
-        db.query(Parent).filter(Parent.person_id == person_id).delete(synchronize_session=False)
-        db.query(Teacher).filter(Teacher.person_id == person_id).delete(synchronize_session=False)
-        db.query(Secretary).filter(Secretary.person_id == person_id).delete(synchronize_session=False)
-        db.delete(person)
-        db.commit()
-        
-        return {"message": "Pessoa excluída com sucesso"}
-    except Exception as e:
-        db.rollback()
-        raise HTTPException(500, f"Erro ao excluir: {str(e)}")
+    student = db.query(Student).filter(Student.person_id == person_id).first()
+    if not student:
+        raise HTTPException(400, "Pessoa não é um aluno")
+    db.execute(parent_student.delete().where(
+        (parent_student.c.parent_id == parent_id) &
+        (parent_student.c.student_id == student.id)
+    ))
+    db.commit()
+    return {"message": "Responsável desvinculado!"}
 
 @router.post("/{person_id}/link-child")
 def link_child(person_id: int, payload: dict = Body(...), db: Session = Depends(get_db),
                current_user=Depends(require_perm("can_create_people"))):
-    """Vincula uma criança existente a um responsável."""
     student_id = payload.get("student_id")
     relationship = payload.get("relationship") or "Responsável"
     if not student_id:
@@ -353,7 +334,6 @@ def link_child(person_id: int, payload: dict = Body(...), db: Session = Depends(
 @router.delete("/{person_id}/unlink-child/{student_id}")
 def unlink_child(person_id: int, student_id: int, db: Session = Depends(get_db),
                  current_user=Depends(require_perm("can_create_people"))):
-    """Desvincula uma criança de um responsável."""
     parent = db.query(Parent).filter(Parent.person_id == person_id).first()
     if not parent:
         raise HTTPException(400, "Pessoa não é um responsável")
@@ -398,10 +378,27 @@ def delete_person(person_id: int, db: Session = Depends(get_db),
     person = db.query(Person).filter(Person.id == person_id).first()
     if not person:
         raise HTTPException(404, "Pessoa não encontrada")
-    db.query(Student).filter(Student.person_id == person_id).delete()
-    db.query(Parent).filter(Parent.person_id == person_id).delete()
-    db.query(Teacher).filter(Teacher.person_id == person_id).delete()
-    db.query(Secretary).filter(Secretary.person_id == person_id).delete()
-    db.query(Login).filter(Login.person_id == person_id).delete()
-    db.delete(person); db.commit()
-    return {"message": "Pessoa excluída"}
+    if person.id == current_user["person"].id:
+        raise HTTPException(400, "Não é possível excluir o próprio usuário")
+    
+    try:
+        db.query(Routine).filter(Routine.teacher_person_id == person_id).delete(synchronize_session=False)
+        parent = db.query(Parent).filter(Parent.person_id == person_id).first()
+        if parent:
+            db.execute(parent_student.delete().where(parent_student.c.parent_id == parent.id))
+        
+        from sqlalchemy import text
+        db.execute(text("DELETE FROM messages WHERE from_person_id = :pid OR to_person_id = :pid"), {"pid": person_id})
+        db.query(NoticeResponse).filter(NoticeResponse.person_id == person_id).delete(synchronize_session=False)
+        db.query(Login).filter(Login.person_id == person_id).delete(synchronize_session=False)
+        db.query(Student).filter(Student.person_id == person_id).delete(synchronize_session=False)
+        db.query(Parent).filter(Parent.person_id == person_id).delete(synchronize_session=False)
+        db.query(Teacher).filter(Teacher.person_id == person_id).delete(synchronize_session=False)
+        db.query(Secretary).filter(Secretary.person_id == person_id).delete(synchronize_session=False)
+        db.delete(person)
+        db.commit()
+        
+        return {"message": "Pessoa excluída com sucesso"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(500, f"Erro ao excluir: {str(e)}")
