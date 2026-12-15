@@ -3,28 +3,25 @@
 **Responsável pela consolidação:** Nicholas Eduardo Pereira Sobrinho  
 **Projeto:** CrecheNow  
 **Referência da atividade:** Issue #3 — Tarefas individuais de recuperação – P2  
-**Data de consolidação:** 14/12/2026
+**Data de consolidação:** 15/12/2026
 
 ## 1. Objetivo e escopo
 
 Este relatório consolida os testes com usuários documentados no repositório do CrecheNow para a atividade de validação. A Issue #3 determina que testes de usuários sejam reais, com pessoas reais usando o sistema, e não feedback criado ou simulado por inteligência artificial. Ela também define tarefas individuais para os integrantes e atribui a Nicholas a consolidação dos testes em um relatório final publicado no repositório. [11]
 
-Foram incluídos somente resultados que constam em relatórios de teste publicados: o teste do tutorial conduzido por Laryssa e os cinco métodos de avaliação documentados por Lucca (T1 a T5). Os nomes dos participantes foram substituídos por identificadores e perfis, para evitar republicar dados pessoais desnecessários. As análises abaixo sintetizam o que os relatórios registram; não acrescentam observações que não estejam nas evidências.
+Foram consolidados três conjuntos de evidências publicados: o teste do tutorial conduzido por Laryssa; os cinco métodos de avaliação documentados por Lucca (T1 a T5); e o teste de usabilidade do Calendário Compartilhado conduzido por Caique. Os participantes são identificados por códigos e perfis, sem republicar seus nomes completos. A análise preserva resultados, tempos, comentários e limitações registrados nas evidências; cálculos derivados são identificados como tais e não substituem os dados originais.
 
 Os documentos dizem que os testes foram realizados com usuários reais. Laryssa confirmou a Nicholas que sua participante usou o sistema/tutorial, além de essa informação constar do próprio relatório. Para os relatórios de Lucca, esta consolidação considera o que está documentado pelos responsáveis; ela não representa uma verificação independente das sessões.
 
 ## 2. Resumo dos testes incluídos
 
-| Teste | Responsável | Participantes descritos nos registros | Data indicada nos registros | Síntese |
-|---|---|---:|---|---|
-| Tutorial para novos usuários | Laryssa | 1 responsável por criança na creche | 11/12/2026 | O tutorial explicou a finalidade e a localização dos avisos, mas não ensinou a enviar recados e não permitia rever facilmente uma etapa. [1] |
-| T1 — Comparação entre interfaces A e B | Lucca | 2: um responsável e uma coordenadora de turno | Não indicada no documento | Ambos preferiram visualmente a versão B, considerada mais limpa; a avaliação foi principalmente qualitativa. [2] |
-| T2 — Usabilidade moderada | Lucca | 2: um responsável e uma coordenadora de turno | 13/12/2026 | Foram observadas confusão de navegação e lentidão na versão A; na B, houve problemas de carregamento, botão não visível e uma funcionalidade ausente. [3][4] |
-| T3 — Entrevista semiestruturada pós-uso | Lucca | 2: um responsável e uma coordenadora de turno | Não indicada no documento | As entrevistas favoreceram a organização da versão B, mas indicaram oportunidades em mensagens, avisos de confirmação e campos da rotina diária. [5][6] |
-| T4 — Tarefas cronometradas | Lucca | 2: um responsável e uma coordenadora de turno | 13/12/2026 | A versão B foi mais rápida no total para ambos, mas houve lentidão, falha no envio de mensagem e, para uma participante, cardápio indisponível na versão B. [7][8] |
-| T5 — Satisfação pós-uso | Lucca | 2 participantes | 13/12/2026 | As médias registradas foram maiores para a versão B: 4,2/5 e 4,4/5, contra 3,4/5 e 3,5/5 na A. [9][10] |
+| Conjunto de testes | Responsável | Método e participantes | Data indicada nos registros | Abrangência |
+|---|---|---|---|---|
+| Tutorial para novos usuários | Laryssa | Usabilidade moderada e entrevista pós-uso; 1 responsável por criança de 2 anos | 11/12/2026 | Compreensão do tutorial, localização de avisos, confiança e dúvidas restantes. [1] |
+| T1–T5 — interface A/B | Lucca | 5 métodos de avaliação; 2 participantes (um responsável e uma coordenadora de turno) | 13/12/2026 em alguns registros; T1/T3 sem data indicada | Comparação A/B, usabilidade moderada, entrevistas, tarefas cronometradas e satisfação. [2]–[10] |
+| Calendário Compartilhado | Caique | Teste moderado com tarefas, tempos e comentários; 2 responsáveis | 14/12/2026 | Acesso, visões semanal/mensal/anual, identificação de eventos e dias sem aula, retorno à visão semanal. [12] |
 
-> **Como interpretar a quantidade:** T1 a T5 são cinco métodos/tarefas de avaliação; vários têm registros separados para duas pessoas. Isso não equivale a dez estudos independentes nem a uma amostra ampla. O teste de Laryssa é uma avaliação adicional, separada, do tutorial.
+**Como interpretar a quantidade:** T1 a T5 são cinco métodos/tarefas de avaliação com os mesmos dois participantes descritos nos registros de Lucca; não equivalem a dez estudos independentes. O teste de Laryssa é uma avaliação separada do tutorial, e o de Caique é uma avaliação separada do Calendário Compartilhado com dois outros participantes. As datas só são informadas onde os documentos as registram.
 
 ## 3. Teste do tutorial para novos usuários — Laryssa
 
@@ -179,7 +176,44 @@ Os dois participantes deram notas maiores à B em organização visual, navegaç
 
 Há uma ambiguidade nos campos de identificação/perfil dos formulários T5: as opções aparecem de forma que não deixa inequívoco o perfil marcado para cada participante. Por isso, este relatório não usa T5 para tirar conclusões por profissão ou papel familiar; apresenta as notas por participante, conforme os arquivos. A amostra de duas pessoas é pequena e as notas são autorrelatadas. [9][10]
 
-## 9. Síntese conjunta dos achados
+## 9. Teste de usabilidade do Calendário Compartilhado — Caique
+
+### 9.1 Objetivo, escopo e procedimento
+
+O teste avaliou a usabilidade do Calendário Compartilhado do CrecheNow, descrito no documento como uma interface unificada para visualizar eventos, cardápio, agenda e dias letivos nas visões semanal, mensal e anual. O plano previa medir sucesso por tarefa, tempo de execução e satisfação, usando um teste moderado. Participaram duas pessoas reais com perfil de responsáveis; neste relatório são identificadas como **Participante C1** e **Participante C2**. As sessões ocorreram em **14/12/2026** e tiveram duração aproximada de 20 minutos cada, conforme o planejamento. [12]
+
+O roteiro propôs seis tarefas: (1) acessar o sistema e encontrar o calendário; (2) ver a programação da semana; (3) navegar entre as visões do mês e do ano; (4) localizar um evento especial do mês; (5) identificar um dia sem aula no mês; e (6) voltar à visão semanal. Os tempos máximos esperados eram, respectivamente, 15, 20, 30, 25, 25 e 15 segundos. O documento recebido registra tempos reais e estados de sucesso (S), parcial (P) ou não concluído (N), além de comentários; não apresenta respostas ou pontuação do questionário SUS mencionado no roteiro. [12]
+
+### 9.2 Resultados por participante e tarefa
+
+| Tarefa | Tempo esperado | C1 — resultado e tempo | C2 — resultado e tempo |
+|---|---:|---|---|
+| 1. Acesso inicial e localização do calendário | 15 s | **Sucesso — 1 min.** Teve dúvida sobre a demora para abrir o calendário. | **Parcial — 3 min.** Teve dificuldade para encontrar o calendário e achou o menu desorganizado. |
+| 2. Visualização semanal | 20 s | **Sucesso — 20 s.** Comentou que era difícil ler o conteúdo dos cards. | **Parcial — 40 s.** Achou botões e letras pequenos; precisou de um pouco de ajuda. |
+| 3. Navegação entre períodos | 30 s | **Sucesso — 30 s.** Conseguiu navegar; sugeriu setas maiores. | **Sucesso — 30 s.** Conseguiu navegar; também sugeriu setas maiores. |
+| 4. Identificação de evento | 25 s | **Parcial — 1 min.** Não localizou o evento na visão mensal, mas o encontrou na visão anual. | **Parcial — 2 min.** Não encontrou onde a informação era exibida e pediu ajuda. |
+| 5. Identificação de dia sem aula | 25 s | **Sucesso — 20 s.** Identificou rapidamente os dias cinza como dias sem aula. | **Parcial — 1 min.** Considerou que a identificação não estava clara; precisou de um pouco de ajuda. |
+| 6. Retorno à visão semanal | 15 s | **Sucesso — 10 s.** Entendeu a troca entre as visões. | **Sucesso — 10 s.** Entendeu a troca entre as visões. |
+
+O registro de C1 contém **cinco tarefas com sucesso e uma parcial**; C2 contém **duas com sucesso e quatro parciais**. Não há tarefa marcada como não concluída. A soma simples dos tempos anotados é **3 min 20 s para C1** e **7 min 20 s para C2**, incluindo o tempo das tarefas parciais; essas somas são cálculos derivados desta consolidação, não totais apresentados como tais no documento original. Todos os tempos, exceto duas tarefas de C1 e a tarefa final de ambos, ultrapassaram o limite esperado no roteiro; tempos maiores não significam por si só falha, mas apontam onde a interação demorou mais que o previsto. [12]
+
+### 9.3 Comentários dos participantes
+
+C1 disse que gostou do que viu e considerou o calendário fácil de entender, mas pediu que os elementos fossem maiores para facilitar a leitura do conteúdo dos dias. Também se incomodou com a demora para trocar de abas e observou que lhe disseram que isso poderia decorrer da versão de teste. O participante sugeriu setas maiores e relatou que, embora não tenha achado o evento na visão mensal, conseguiu encontrá-lo na anual. [12]
+
+C2 gostou da ideia do aplicativo, mas achou o calendário difícil de entender naquele momento, pouco intuitivo e com o menu desorganizado. Relatou dificuldade para encontrar o calendário, considerou pequenos os botões e as letras, pediu ajuda para localizar a informação do evento e não viu identificação suficientemente clara dos dias sem aula. Apesar disso, entendeu como alternar entre as visões semanal, mensal e anual e voltou à semanal em 10 segundos. [12]
+
+### 9.4 Síntese, recomendações e limitações
+
+**O que funcionou:** ambos compreenderam a troca entre as visões semanal, mensal e anual e retornaram à semanal sem dificuldade. C1 reconheceu os dias sem aula pela cor cinza. Esses resultados indicam que a navegação básica entre períodos e, para C1, a codificação cinza podem ser compreendidas. [12]
+
+**Problemas observados:** os dois participantes apontaram legibilidade insuficiente de cards, textos ou botões; ambos sugeriram setas maiores; a identificação/localização de eventos foi parcial para os dois; C2 teve dificuldade inicial para localizar o calendário no menu e compreender os dias sem aula; C1 relatou demora para abrir ou trocar de aba. [12]
+
+**Recomendações derivadas dos achados:** aumentar textos, botões e cards; destacar eventos de forma mais clara na visão mensal; tornar as setas de navegação mais visíveis; revisar a organização do menu; explicitar a legenda ou sinalização dos dias sem aula; e investigar o tempo de abertura e de mudança entre as visões. São prioridades sugeridas pelos resultados, não mudanças já implementadas. [12]
+
+**Limitações:** foram apenas dois participantes, ambos responsáveis, sem professores ou equipe da secretaria; as sessões ocorreram em um único dia e numa versão de teste. Embora o roteiro mencione aplicar SUS, o arquivo não apresenta as respostas ou escore, portanto não há pontuação SUS a relatar. O registro oferece os estados S/P/N e relatos de dificuldade, mas não apresenta uma contagem separada e sistemática de erros nem uma medida de adoção do recurso. [12]
+
+## 10. Síntese conjunta dos achados
 
 ### 9.1 Aspectos que os testes apontam como favoráveis
 
@@ -197,26 +231,41 @@ Há uma ambiguidade nos campos de identificação/perfil dos formulários T5: as
 - **Incompletude da versão B:** a consulta ao cardápio estava ausente em um teste; houve botão de conclusão inacessível e dados duplicados. [4][6][8]
 - **Acesso à internet:** uma entrevistada alertou que famílias com acesso limitado podem não conseguir usar o aplicativo diariamente; os testes não mediram esse impacto. [5][6]
 
-## 10. Conclusão
+## 11. Conclusão
 
-Nos testes documentados, a versão B recebeu avaliações mais positivas de organização e usabilidade percebida e teve menores tempos totais nos dois registros de tarefas cronometradas. Esses resultados são promissores, mas preliminares: os testes incluíram poucos participantes, a versão B estava incompleta em alguns pontos e algumas tarefas tiveram intervenção ou não puderam ser comparadas diretamente.
+Nos registros de Lucca, a Versão B recebeu avaliações mais positivas de organização e usabilidade percebida e teve menores tempos totais informados nas duas sessões cronometradas, com ressalvas de equivalência e funcionalidades incompletas. O teste de Laryssa mostrou que o tutorial ajudou a entender o sistema e localizar avisos, mas deixou dúvidas sobre recados e revisão de etapas. No teste de Caique, os dois participantes compreenderam a navegação entre períodos, mas tiveram dificuldade com legibilidade e localização de eventos; C2 também demorou para encontrar o calendário e interpretar a marcação de dias sem aula.
 
-A conclusão prática é priorizar correções de desempenho, mensagens, confirmações visíveis, rolagem/botões e completude funcional antes de afirmar que a nova interface está validada para todas as famílias e equipes. O tutorial deve ser atualizado para explicar o envio de recados e permitir rever etapas. Uma próxima rodada deve envolver mais participantes do público-alvo e repetir tarefas equivalentes nas versões que estiverem funcionais.
+Os resultados são **indicativos, não uma validação geral do sistema**: as amostras são pequenas, a Versão B estava incompleta em alguns pontos, algumas tarefas tiveram intervenções ou não puderam ser comparadas diretamente, e o teste SUS de Caique não tem respostas/escore no documento. Recomenda-se priorizar desempenho, mensagens e confirmações, rolagem e completude funcional; atualizar o tutorial; melhorar legibilidade, menu, eventos e sinalização dos dias sem aula no calendário; e repetir os testes com mais participantes e tarefas equivalentes.
 
-## 11. Tarefas da Issue #3 ainda sem relatório de teste incluído
+## 12. Tarefas da Issue #3 ainda sem relatório de teste incluído
 
-A Issue #3 atribui outras tarefas individuais a André, Caique e Gabriel. Na conferência do repositório e da própria Issue feita para esta consolidação, encontrei os relatórios de Laryssa e Lucca, mas não encontrei um relatório publicado para as tarefas dos três colegas. Por isso, **não criei resultados para eles nem tratei o diagnóstico inicial como teste**. Quando as evidências forem publicadas, este relatório pode ser atualizado. [11]
+A Issue #3 também lista outras tarefas individuais. Nesta consolidação, o teste de Caique sobre o Calendário Compartilhado já está incluído na seção 9. Para as tarefas de André e Gabriel, não havia evidência de teste correspondente nos materiais consultados para esta atualização; por isso, **não foram inventados resultados**. [11]
 
-| Integrante/tarefa indicada na Issue #3 | Situação nesta consolidação | Por que não há resultado aqui |
+| Integrante/tarefa indicada na Issue #3 | Situação nesta consolidação | Observação |
 |---|---|---|
-| André — ampliar o teste real com mais usuários do público-alvo | Sem relatório localizado | A Issue pede uma ampliação com usuários reais; sem registro de participantes, método e resultados, não há dados para resumir. |
-| Caique — testar o Calendário Compartilhado por A/B ou usabilidade, medindo adoção/erros | Sem relatório localizado | Não foi localizado resultado documentado desse teste da funcionalidade; incluir qualquer conclusão seria inventar evidência. |
-| Gabriel — detalhar a hipótese do projeto com evidência de validação real | Sem relatório localizado | A tarefa pede uma hipótese acompanhada de evidência de validação real. Não foi encontrado documento de validação correspondente na consulta ao repositório/Issue. |
+| André — ampliar o teste real com mais usuários do público-alvo | Sem relatório incluído | Não foi fornecido nesta atualização um relatório com método, participantes e resultados dessa tarefa. |
+| Caique — testar o Calendário Compartilhado | Incluído na seção 9 | Resultados e limites descritos a partir do relatório publicado. |
+| Gabriel — detalhar a hipótese do projeto com evidência de validação real | Sem relatório incluído | Não foi fornecido nesta atualização um relatório de validação correspondente. |
 | Nicholas — consolidar os testes em relatório final | Este relatório | É a tarefa de consolidação, não um teste de usuário independente. |
 
 O arquivo `DiagnosticoInicial.md` contém depoimentos usados para contextualizar o problema do projeto. Eles não foram apresentados como execução de tarefas do sistema após seu uso; por isso, não foram contados como teste de usabilidade, aceitação ou satisfação neste relatório.
 
-## 12. Referências e evidências
+## 13. Referências e evidências
+
+As citações numéricas no corpo do relatório apontam para as fontes abaixo. Os participantes estão anonimizados nesta consolidação; os arquivos originais podem conter identificadores pessoais, que não são reproduzidos aqui.
+
+1. [Relatório do teste do tutorial para novos usuários — Laryssa](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Laryssa)%20-%20Tutorial%20para%20Novos%20Usu%C3%A1rios/relatorio-teste-usuario-laryssa.md)
+2. [T1 — Comparação A/B — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T1_TESTE_AB.md)
+3. [T2 — Usabilidade moderada, participante 1 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T2_USUARIO1.md)
+4. [T2 — Usabilidade moderada, participante 2 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T2_USUARIO2.md)
+5. [T3 — Entrevista pós-uso, participante 1 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T3_USUARIO1.md)
+6. [T3 — Entrevista pós-uso, participante 2 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T3_USUARIO2.md)
+7. [T4 — Tarefas cronometradas, participante 1 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T4_USUARIO1.md)
+8. [T4 — Tarefas cronometradas, participante 2 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T4_USUARIO2.md)
+9. [T5 — Pesquisa de satisfação, participante 1 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T5_USUARIO1.md)
+10. [T5 — Pesquisa de satisfação, participante 2 — Lucca](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T5_USUARIO2.md)
+11. [Issue #3 — Tarefas individuais de recuperação – P2](https://github.com/LucasJM7/Praticas-Extensionistas-5/issues/3)
+12. [Teste de usabilidade — Calendário Compartilhado — Caique](https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Caique)%20-%20Calend%C3%A1rio%20Compartilhado.md)
 
 [1]: https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Laryssa)%20-%20Tutorial%20para%20Novos%20Usu%C3%A1rios/relatorio-teste-usuario-laryssa.md "Relatório do teste do tutorial — Laryssa"
 [2]: https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T1_TESTE_AB.md "T1 — Teste A/B"
@@ -229,3 +278,5 @@ O arquivo `DiagnosticoInicial.md` contém depoimentos usados para contextualizar
 [9]: https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T5_USUARIO1.md "T5 — Pesquisa de satisfação, participante 1"
 [10]: https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Lucca)%20-%20Modelo%20Hibrido%20de%20Agenda%20e%20Outros/T5_USUARIO2.md "T5 — Pesquisa de satisfação, participante 2"
 [11]: https://github.com/LucasJM7/Praticas-Extensionistas-5/issues/3 "Issue #3 — Tarefas individuais de recuperação – P2"
+
+[12]: https://github.com/LucasJM7/Praticas-Extensionistas-5/blob/main/Testes%20com%20Usu%C3%A1rios%20(Caique)%20-%20Calend%C3%A1rio%20Compartilhado.md "Teste do Calendário Compartilhado — Caique"
