@@ -186,32 +186,47 @@ O roteiro propôs seis tarefas: (1) acessar o sistema e encontrar o calendário;
 
 ### 9.2 Resultados por participante e tarefa
 
-| Tarefa | Tempo esperado | C1 — resultado e tempo | C2 — resultado e tempo |
-|---|---:|---|---|
-| 1. Acesso inicial e localização do calendário | 15 s | **Sucesso — 1 min.** Teve dúvida sobre a demora para abrir o calendário. | **Parcial — 3 min.** Teve dificuldade para encontrar o calendário e achou o menu desorganizado. |
-| 2. Visualização semanal | 20 s | **Sucesso — 20 s.** Comentou que era difícil ler o conteúdo dos cards. | **Parcial — 40 s.** Achou botões e letras pequenos; precisou de um pouco de ajuda. |
-| 3. Navegação entre períodos | 30 s | **Sucesso — 30 s.** Conseguiu navegar; sugeriu setas maiores. | **Sucesso — 30 s.** Conseguiu navegar; também sugeriu setas maiores. |
-| 4. Identificação de evento | 25 s | **Parcial — 1 min.** Não localizou o evento na visão mensal, mas o encontrou na visão anual. | **Parcial — 2 min.** Não encontrou onde a informação era exibida e pediu ajuda. |
-| 5. Identificação de dia sem aula | 25 s | **Sucesso — 20 s.** Identificou rapidamente os dias cinza como dias sem aula. | **Parcial — 1 min.** Considerou que a identificação não estava clara; precisou de um pouco de ajuda. |
-| 6. Retorno à visão semanal | 15 s | **Sucesso — 10 s.** Entendeu a troca entre as visões. | **Sucesso — 10 s.** Entendeu a troca entre as visões. |
+Os tempos máximos esperados no roteiro eram: 15 segundos para acesso inicial, 20 para visualização semanal, 30 para navegar entre mês e ano, 25 para localizar um evento, 25 para identificar um dia sem aula e 15 para retornar à visão semanal. “S” significa sucesso e “P”, sucesso parcial, conforme a classificação do documento. [12]
 
-O registro de C1 contém **cinco tarefas com sucesso e uma parcial**; C2 contém **duas com sucesso e quatro parciais**. Não há tarefa marcada como não concluída. A soma simples dos tempos anotados é **3 min 20 s para C1** e **7 min 20 s para C2**, incluindo o tempo das tarefas parciais; essas somas são cálculos derivados desta consolidação, não totais apresentados como tais no documento original. Em C1, os tempos das tarefas 1 e 4 ultrapassaram os limites esperados; nas tarefas 2 e 3, ficaram iguais ao limite, e nas tarefas 5 e 6, abaixo dele. Em C2, os tempos das tarefas 1, 2, 4 e 5 ultrapassaram os limites; a tarefa 3 ficou igual ao limite e a tarefa 6 abaixo. Esses tempos apontam onde a interação demorou mais que o previsto, mas não significam, por si só, falha. [12]
+**Participante C1 — responsável (pai):**
+
+| Tarefa | Resultado | Tempo registrado | Comparação com o esperado e observação |
+|---|---|---:|---|
+| 1. Acessar o sistema e encontrar o calendário | Sucesso | 1 min | Acima de 15 s; o participante comentou a demora. |
+| 2. Ver o que está programado para a semana | Sucesso | 20 s | Igual ao limite; considerou que os elementos deveriam ser maiores para facilitar a leitura. |
+| 3. Ver o mês e depois o ano | Sucesso | 30 s | Igual ao limite; conseguiu alternar entre as visões. |
+| 4. Identificar evento especial do mês | Parcial | 1 min | Acima de 25 s; não encontrou o evento na visão mensal, mas o localizou na visão anual. |
+| 5. Identificar dia sem aula no mês | Sucesso | 20 s | Abaixo de 25 s; identificou rapidamente a marcação cinza como dia sem aula. |
+| 6. Voltar à visão semanal | Sucesso | 10 s | Abaixo de 15 s. |
+
+**Participante C2 — responsável (tia):**
+
+| Tarefa | Resultado | Tempo registrado | Comparação com o esperado e observação |
+|---|---|---:|---|
+| 1. Acessar o sistema e encontrar o calendário | Parcial | 3 min | Acima de 15 s; teve dificuldade para encontrar o calendário e considerou o menu desorganizado. |
+| 2. Ver o que está programado para a semana | Parcial | 40 s | Acima de 20 s; achou botões e letras pequenos e, segundo o relato final, precisou de um pouco de ajuda. |
+| 3. Ver o mês e depois o ano | Sucesso | 30 s | Igual ao limite; conseguiu alternar entre as visões. |
+| 4. Identificar evento especial do mês | Parcial | 2 min | Acima de 25 s; não encontrou facilmente onde a informação era exibida e pediu ajuda. |
+| 5. Identificar dia sem aula no mês | Parcial | 1 min | Acima de 25 s; achou a identificação pouco clara e, segundo o relato final, precisou de um pouco de ajuda. |
+| 6. Voltar à visão semanal | Sucesso | 10 s | Abaixo de 15 s. |
+
+**Resultado agregado:** C1 teve **5 sucessos e 1 resultado parcial**; C2 teve **2 sucessos e 4 parciais**. Nenhuma tarefa foi registrada como não concluída. Somando os tempos anotados, sem excluir tarefas parciais, obtêm-se **3 min 20 s para C1** e **7 min 20 s para C2**; são totais calculados nesta consolidação, não totais apresentados no documento original. Os tempos acima dos limites mostram tarefas que levaram mais que o previsto, mas não alteram por si só a classificação S/P. O material enviado não informa respostas individuais na coluna “Precisou ajuda?” para cada linha; por isso, a necessidade de ajuda só é indicada onde o relato final a descreve explicitamente. [12]
 
 ### 9.3 Comentários dos participantes
 
-C1 disse que gostou do que viu e considerou o calendário fácil de entender, mas pediu que os elementos fossem maiores para facilitar a leitura do conteúdo dos dias. Também se incomodou com a demora para trocar de abas e observou que lhe disseram que isso poderia decorrer da versão de teste. O participante sugeriu setas maiores e relatou que, embora não tenha achado o evento na visão mensal, conseguiu encontrá-lo na anual. [12]
+C1 afirmou: “Gostei muito de tudo que vi. Achei ele bem fácil de entender, mas queria que fosse maior o tamanho dele para ser mais fácil de ler tudo que tem no dia.” Também relatou: “E me incomodou bastante a demora para mudar as abas, mas me disseram que isso era por ser uma versão de teste então não tenho problemas com isso.” O comentário é compatível com o desempenho registrado: embora tenha concluído a maioria das tarefas, levou 1 minuto para acessar o calendário e 1 minuto para identificar parcialmente o evento. [12]
 
-C2 gostou da ideia do aplicativo, mas achou o calendário difícil de entender naquele momento, pouco intuitivo e com o menu desorganizado. Relatou dificuldade para encontrar o calendário, considerou pequenos os botões e as letras, pediu ajuda para localizar a informação do evento e não viu identificação suficientemente clara dos dias sem aula. Apesar disso, entendeu como alternar entre as visões semanal, mensal e anual e voltou à semanal em 10 segundos. [12]
+C2 afirmou: “Gostei muito da ideia do aplicativo, mas achei ele muito difícil de entender agora. É bem pouco intuitivo e o menu é muito bagunçado, mas vi que ele funciona bem apesar de tudo isso.” O relato acompanha a dificuldade para localizar o calendário, a avaliação parcial da visualização semanal e a dificuldade de encontrar evento e dias sem aula. [12]
 
 ### 9.4 Síntese, recomendações e limitações
 
-**O que funcionou:** ambos compreenderam a troca entre as visões semanal, mensal e anual e retornaram à semanal sem dificuldade. C1 reconheceu os dias sem aula pela cor cinza. Esses resultados indicam que a navegação básica entre períodos e, para C1, a codificação cinza podem ser compreendidas. [12]
+**O que funcionou:** ambos conseguiram alternar entre as visões semanal, mensal e anual dentro do tempo esperado e retornar à visão semanal em 10 segundos. C1 identificou rapidamente os dias sem aula pela marcação cinza. Esses resultados indicam que a navegação básica entre períodos funcionou para os dois participantes, enquanto a sinalização de dias sem aula foi compreendida por C1, mas não ficou clara para C2. [12]
 
-**Problemas observados:** os dois participantes apontaram legibilidade insuficiente de cards, textos ou botões; ambos sugeriram setas maiores; a identificação/localização de eventos foi parcial para os dois; C2 teve dificuldade inicial para localizar o calendário no menu e compreender os dias sem aula; C1 relatou demora para abrir ou trocar de aba. [12]
+**Problemas observados:** os dois participantes apontaram que textos, botões, setas ou elementos do calendário deveriam ser maiores; ambos tiveram resultado parcial na identificação de eventos; C2 teve dificuldade para encontrar o calendário no menu, considerou a interface pouco intuitiva e precisou de ajuda em tarefas descritas no relato final; C1 relatou demora para trocar de abas. [12]
 
 **Recomendações derivadas dos achados:** aumentar textos, botões e cards; destacar eventos de forma mais clara na visão mensal; tornar as setas de navegação mais visíveis; revisar a organização do menu; explicitar a legenda ou sinalização dos dias sem aula; e investigar o tempo de abertura e de mudança entre as visões. São prioridades sugeridas pelos resultados, não mudanças já implementadas. [12]
 
-**Limitações:** foram apenas dois participantes, ambos responsáveis, sem professores ou equipe da secretaria; as sessões ocorreram em um único dia e numa versão de teste. Embora o roteiro mencione aplicar SUS, o arquivo não apresenta as respostas ou escore, portanto não há pontuação SUS a relatar. O registro oferece os estados S/P/N e relatos de dificuldade, mas não apresenta uma contagem separada e sistemática de erros nem uma medida de adoção do recurso. [12]
+**Limitações:** foram apenas dois participantes, ambos responsáveis (um pai e uma tia), sem professores ou equipe da secretaria; as sessões ocorreram em um único dia, 14/12/2026, e numa versão de teste. O planejamento previa cerca de 20 minutos por sessão e aplicação do questionário SUS; contudo, o arquivo fornecido não apresenta respostas ou escore SUS, portanto não há pontuação a relatar. Embora o roteiro tenha um campo para indicar ajuda, os dados enviados não detalham essa informação em cada linha da tabela; a ajuda é mencionada apenas em comentários gerais para tarefas específicas de C2. A amostra pequena e a ausência de participantes de outros perfis limitam a generalização dos resultados. [12]
 
 ## 10. Síntese conjunta dos achados
 
@@ -230,6 +245,7 @@ C2 gostou da ideia do aplicativo, mas achou o calendário difícil de entender n
 - **Rotina diária:** foram sugeridos campos mais próximos da rotina de uma creche, como sono, banho, evacuação e respostas mais adequadas sobre alimentação e participação. [5][6]
 - **Incompletude da versão B:** a consulta ao cardápio estava ausente em um teste; houve botão de conclusão inacessível e dados duplicados. [4][6][8]
 - **Acesso à internet:** uma entrevistada alertou que famílias com acesso limitado podem não conseguir usar o aplicativo diariamente; os testes não mediram esse impacto. [5][6]
+- **Calendário Compartilhado:** em dois responsáveis, houve resultados parciais na localização de eventos; a legibilidade e a organização do menu também foram pontos de atenção. C1 identificou os dias sem aula pela cor cinza, mas C2 não achou essa indicação clara. [12]
 
 ## 11. Conclusão
 
