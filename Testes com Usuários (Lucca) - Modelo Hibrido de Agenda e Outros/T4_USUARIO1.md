@@ -2,7 +2,7 @@ Aluno: Lucca de Andrade Vianna Braz
 Nº de Matrícula: 202422924
 Curso: Engenharia de Software (5º PERÍODO)
 Matéria: Práticas Extensionistas Integradoras V
-Nome do Projeto: CrecheNow
+Nome do Projeto: CrecheNow 
 
 # TAREFA 4. Teste De Aceitação Com Tarefas Cronometradas
 * Nome do Moderador dos Testes: Lucca de Andrade Vianna Braz.
